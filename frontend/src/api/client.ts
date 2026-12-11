@@ -62,10 +62,13 @@ export function refresh(): Promise<boolean> {
       if (!token) return false
       try {
         const response = await send('/auth/refresh', { method: 'POST', json: { refreshToken: token } })
-        if (!response.ok) {
+        if (response.status === 400 || response.status === 401) {
+          // The refresh token is invalid or was reused: the session is really over.
           forceLogout()
           return false
         }
+        // A server or proxy error (backend restarting, 5xx, 429) is like being offline: keep the session.
+        if (!response.ok) return false
         const data = (await response.json()) as AuthResponse
         setTokens(data.accessToken, data.refreshToken)
         return true
@@ -82,8 +85,9 @@ export function refresh(): Promise<boolean> {
 /** Calls the API under /api/v1. Throws ApiError for non-2xx; a 401 triggers one refresh and one retry. */
 export async function api<T = unknown>(path: string, init: ApiInit = {}): Promise<T> {
   let response = await send(path, init)
-  if (response.status === 401 && !path.startsWith('/auth/') && getRefresh()) {
-    if (await refresh()) response = await send(path, init)
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    if (!getRefresh()) forceLogout() // logged out in another tab
+    else if (await refresh()) response = await send(path, init)
   }
   if (!response.ok) throw await toError(response)
   if (response.status === 204 || response.headers.get('Content-Length') === '0') return undefined as T

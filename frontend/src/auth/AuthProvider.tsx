@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, refresh } from '../api/client'
 import type { AuthResponse, Me, RegisterRequest } from '../api/types'
@@ -19,19 +20,28 @@ const AuthContext = createContext<AuthValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { lang, setLang } = useI18n()
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<Me | null>(null)
   const [ready, setReady] = useState(false)
 
   const signedIn = useCallback(
     (data: AuthResponse) => {
       setTokens(data.accessToken, data.refreshToken)
+      queryClient.clear() // nothing cached for the previous user may show up
       setUser(data.user)
       if (isLang(data.user.language)) setLang(data.user.language)
     },
-    [setLang],
+    [setLang, queryClient],
   )
 
-  useEffect(() => onLogout(() => setUser(null)), [])
+  useEffect(
+    () =>
+      onLogout(() => {
+        queryClient.clear()
+        setUser(null)
+      }),
+    [queryClient],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -74,9 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (token) await api('/auth/logout', { method: 'POST', json: { refreshToken: token } })
     } finally {
       clearTokens()
+      queryClient.clear()
       setUser(null)
     }
-  }, [])
+  }, [queryClient])
 
   const updateLanguage = useCallback(
     async (next: Lang) => {

@@ -149,3 +149,25 @@ test('exit asks first, then leaves the attempt', async () => {
   expect(exited).toBe(true)
   expect(window.confirm).toHaveBeenCalledWith('Exit the quiz? This attempt will not be completed.')
 })
+
+test('if sending the empty answer fails after time runs out, Next sends it again', async () => {
+  let posts = 0
+  let current = question({ remainingSeconds: 2 })
+  server.use(
+    http.get('/api/v1/quizzes/4/take', () => HttpResponse.json({ question: current, finishedAttemptId: null })),
+    http.post('/api/v1/quizzes/4/take', () => {
+      posts++
+      if (posts === 1) return new HttpResponse('Bad Gateway', { status: 502 })
+      current = question({ questionId: 101, number: 2, text: 'Next one' })
+      return HttpResponse.json({ attemptId: 70, quizId: 4, finished: false })
+    }),
+  )
+  renderApp('/quizzes/4/take')
+  await screen.findByText('2 + 2 = ?')
+  await act(() => vi.advanceTimersByTimeAsync(2500))
+  const next = await screen.findByRole('button', { name: 'Next' })
+  await waitFor(() => expect(next).toBeEnabled())
+  await user().click(next)
+  expect(await screen.findByText('Next one')).toBeInTheDocument()
+  expect(posts).toBe(2)
+})

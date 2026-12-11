@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, test } from 'vitest'
@@ -23,13 +24,17 @@ function Probe() {
   )
 }
 
+let queryClient: QueryClient
 function renderAuth() {
+  queryClient = new QueryClient()
   return render(
-    <I18nProvider>
-      <AuthProvider>
-        <Probe />
-      </AuthProvider>
-    </I18nProvider>,
+    <QueryClientProvider client={queryClient}>
+      <I18nProvider>
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+      </I18nProvider>
+    </QueryClientProvider>,
   )
 }
 
@@ -93,4 +98,22 @@ test('logout clears the user and the tokens', async () => {
   expect(screen.getByTestId('user')).toHaveTextContent('none')
   expect(getRefresh()).toBeNull()
   expect(loggedOutWith).toEqual({ refreshToken: 'R' })
+})
+
+test('cached data of one user is gone after logout and after the next login', async () => {
+  server.use(
+    http.post('/api/v1/auth/login', () =>
+      HttpResponse.json({ accessToken: 'A', refreshToken: 'R', expiresIn: 900, user }),
+    ),
+    http.post('/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
+  )
+  renderAuth()
+  await waitFor(() => expect(screen.getByTestId('ready')).toHaveTextContent('true'))
+  queryClient.setQueryData(['attempts'], ['first user'])
+  await act(() => auth.logout())
+  expect(queryClient.getQueryData(['attempts'])).toBeUndefined()
+
+  queryClient.setQueryData(['attempts'], ['stale'])
+  await act(() => auth.login('t@iitu.kz', 'secret123'))
+  expect(queryClient.getQueryData(['attempts'])).toBeUndefined()
 })

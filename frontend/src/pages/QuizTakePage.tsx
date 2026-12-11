@@ -142,7 +142,9 @@ function QuestionScreen({ q }: { q: TakeQuestion }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (selected.length > 0) void send(selected)
+          // After the time is up, Next retries the empty answer if sending it failed.
+          if (timedOut) void send([])
+          else if (selected.length > 0) void send(selected)
         }}
       >
         {error && (
@@ -182,7 +184,7 @@ function QuestionScreen({ q }: { q: TakeQuestion }) {
           </button>
           <span className="muted small keyboard-hint">{t('quiz.take.keyboardHint')}</span>
           <button type="submit" className={`btn btn-primary${sending ? ' is-loading' : ''}`}
-            disabled={selected.length === 0 || sending || timedOut}>
+            disabled={sending || (!timedOut && selected.length === 0)}>
             {t(last ? 'quiz.take.finish' : 'quiz.take.next')}
           </button>
         </div>

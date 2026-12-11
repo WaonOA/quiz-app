@@ -91,4 +91,35 @@ describe('api', () => {
     server.use(http.post('/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })))
     await expect(api('/auth/logout', { method: 'POST', json: {} })).resolves.toBeUndefined()
   })
+
+  test('a server error during refresh keeps the session', async () => {
+    setTokens('A', 'R')
+    const loggedOut = vi.fn()
+    const unsubscribe = onLogout(loggedOut)
+    server.use(
+      http.get('/api/v1/me', () =>
+        HttpResponse.json({ status: 401, code: 'auth.token.invalid', args: [], fieldErrors: [] }, { status: 401 }),
+      ),
+      http.post('/api/v1/auth/refresh', () => new HttpResponse('Bad Gateway', { status: 502 })),
+    )
+    await expect(api('/me')).rejects.toBeInstanceOf(ApiError)
+    expect(loggedOut).not.toHaveBeenCalled()
+    expect(getRefresh()).toBe('R')
+    unsubscribe()
+  })
+
+  test('a 401 with no refresh token left (logged out elsewhere) logs out', async () => {
+    setTokens('A', 'R')
+    localStorage.removeItem('quiz.refresh')
+    const loggedOut = vi.fn()
+    const unsubscribe = onLogout(loggedOut)
+    server.use(
+      http.get('/api/v1/me', () =>
+        HttpResponse.json({ status: 401, code: 'auth.token.invalid', args: [], fieldErrors: [] }, { status: 401 }),
+      ),
+    )
+    await expect(api('/me')).rejects.toBeInstanceOf(ApiError)
+    expect(loggedOut).toHaveBeenCalled()
+    unsubscribe()
+  })
 })
