@@ -18,6 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -81,6 +83,7 @@ public class ApiSecurityConfig {
                         .hasRole("STUDENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
+                        .bearerTokenResolver(bearerTokenResolver())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtUserConverter))
                         .authenticationEntryPoint((req, res, ex) ->
                                 write(res, jsonMapper, ApiError.of(HttpStatus.UNAUTHORIZED, InvalidTokenException.CODE)))
@@ -92,6 +95,13 @@ public class ApiSecurityConfig {
                         .accessDeniedHandler((req, res, ex) ->
                                 write(res, jsonMapper, ApiError.of(HttpStatus.FORBIDDEN, "error.403.text"))));
         return http.build();
+    }
+
+    /** Public auth endpoints ignore the Authorization header, so a stale access token can't block a refresh. */
+    static BearerTokenResolver bearerTokenResolver() {
+        DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
+        return request -> request.getRequestURI().startsWith(request.getContextPath() + "/api/v1/auth/")
+                ? null : header.resolve(request);
     }
 
     static void write(HttpServletResponse response, JsonMapper jsonMapper, ApiError error) throws IOException {

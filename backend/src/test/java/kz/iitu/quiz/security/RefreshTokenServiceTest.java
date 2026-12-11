@@ -46,12 +46,27 @@ class RefreshTokenServiceTest {
     }
 
     @Test
-    void reuseWithinGraceSucceeds() {
+    void reuseWithinGraceReturnsTheSameSuccessor() {
         String t1 = service.issue(5L);
-        service.rotate(t1);
+        String t2 = service.rotate(t1).newRawToken();
         clock.advance(Duration.ofSeconds(20));
 
-        assertThat(service.rotate(t1).userId()).isEqualTo(5L);
+        RefreshTokenService.Rotation again = service.rotate(t1);
+
+        assertThat(again.userId()).isEqualTo(5L);
+        assertThat(again.newRawToken()).isEqualTo(t2);
+    }
+
+    @Test
+    void stolenTokenReplayedInGraceSharesTheChainSoLaterReuseIsDetected() {
+        String t1 = service.issue(5L);
+        String userToken = service.rotate(t1).newRawToken();
+        String thiefToken = service.rotate(t1).newRawToken(); // replay within the window: same successor
+        assertThat(thiefToken).isEqualTo(userToken);
+
+        service.rotate(thiefToken);                 // thief rotates first
+        clock.advance(Duration.ofSeconds(31));
+        assertThatThrownBy(() -> service.rotate(userToken)).isInstanceOf(InvalidTokenException.class);
     }
 
     @Test

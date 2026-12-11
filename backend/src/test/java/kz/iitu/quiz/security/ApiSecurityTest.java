@@ -62,6 +62,17 @@ class ApiSecurityTest {
     }
 
     @Test
+    void staleBearerHeaderDoesNotBreakPublicAuthEndpoints() throws Exception {
+        JwtService expired = new JwtService(jwtProperties, Clock.offset(Clock.systemUTC(), Duration.ofHours(-1)));
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/login")
+                        .header("Authorization", "Bearer " + expired.issueAccessToken(teacher()))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"teacher@quiz.kz\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void uploadsArePublic() throws Exception {
         java.nio.file.Path dir = java.nio.file.Paths.get("target/test-uploads");
         java.nio.file.Files.createDirectories(dir);
