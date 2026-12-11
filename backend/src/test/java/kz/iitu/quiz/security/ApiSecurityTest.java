@@ -108,9 +108,29 @@ class ApiSecurityTest {
     }
 
     @Test
-    void pagesStillUseFormLogin() throws Exception {
-        mvc.perform(get("/dashboard"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/login"));
+    void oldPageUrlsAnswer401JsonWithoutRedirect() throws Exception {
+        for (var request : java.util.List.of(get("/dashboard"), get("/login"),
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/login"))) {
+            mvc.perform(request)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON))
+                    .andExpect(header().doesNotExist("Location"));
+        }
+    }
+
+    @Test
+    void publicResourcesNeedNoToken() throws Exception {
+        mvc.perform(get("/images/demo/triangle.png"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
+    }
+
+    @Test
+    void unknownPathWithTokenIsNotAPage() throws Exception {
+        int status = mvc.perform(get("/quizzes/new").header("Authorization", "Bearer " + jwtService.issueAccessToken(teacher())))
+                .andExpect(content().contentTypeCompatibleWith(org.springframework.http.MediaType.APPLICATION_JSON))
+                .andReturn().getResponse().getStatus();
+        org.assertj.core.api.Assertions.assertThat(status).isIn(403, 404);
     }
 }

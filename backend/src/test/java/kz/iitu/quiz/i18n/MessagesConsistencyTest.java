@@ -128,11 +128,12 @@ class MessagesConsistencyTest {
                 .filter(k -> !keys.contains(k + ".one")) // tp('plural.x') → plural.x.one/few/many
                 .filter(k -> keys.stream().noneMatch(existing -> existing.startsWith(k + "."))) // prefixes
                 .collect(Collectors.toCollection(TreeSet::new));
-        assertThat(referenced).hasSizeGreaterThan(100);
+        assertThat(referenced).hasSizeGreaterThan(20); // Java codes only now; Task 3 moves this check to the frontend
         assertThat(missing).as("keys used in code but missing in the message files").isEmpty();
     }
 
     private static void collect(Path root, String extension, Pattern pattern, Set<String> into) throws IOException {
+        if (!Files.isDirectory(root)) return; // the server pages are gone; their keys live on in the frontend
         try (Stream<Path> paths = Files.walk(root)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(extension)).toList()) {
                 Matcher m = pattern.matcher(Files.readString(path, StandardCharsets.UTF_8));

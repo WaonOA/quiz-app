@@ -52,7 +52,7 @@ public class UserService implements UserDetailsService {
 
     /**
      * Checks email + password for the API. The saved language wins; a user without one gets {@code language}
-     * saved (the same rule as LanguageAwareLoginSuccessHandler for pages).
+     * saved.
      */
     @Transactional
     public AppUserDetails authenticate(String email, String password, String language) {

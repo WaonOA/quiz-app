@@ -10,7 +10,7 @@ import java.io.Serial;
 import java.util.Collection;
 import java.util.List;
 
-/** Authenticated principal; exposes id, full name and role to controllers and Thymeleaf. */
+/** Authenticated principal; exposes id, full name and role to controllers and Live messages. */
 public class AppUserDetails implements UserDetails {
 
     @Serial

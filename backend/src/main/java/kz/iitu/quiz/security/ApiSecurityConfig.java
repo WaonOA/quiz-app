@@ -7,11 +7,12 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,8 +28,9 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Security for the REST API: stateless, bearer JWT, no CSRF (no cookies), errors as {@link ApiError} JSON.
- * Runs before the page chain in SecurityConfig, which keeps form login for the Thymeleaf site.
+ * The only security chain: stateless, bearer JWT, no CSRF (no cookies), errors as {@link ApiError} JSON.
+ * Public: auth endpoints, images, API docs and the Live WebSocket handshake (its CONNECT frame carries the token).
+ * Everything else outside {@code /api} is denied, so a controller added there is never open by accident.
  */
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
@@ -56,17 +58,22 @@ public class ApiSecurityConfig {
     }
 
     @Bean
-    @Order(1)
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, UserRepository userRepository,
                                                       JsonMapper jsonMapper) throws Exception {
         JwtUserConverter jwtUserConverter = new JwtUserConverter(userRepository);
         http
-                .securityMatcher("/api/**")
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/uploads/**", "/images/demo/**", "/ws", "/ws/**", "/ws-api", "/error").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // teacher area
                         .requestMatchers("/api/v1/quizzes/mine", "/api/v1/quizzes/new-form", "/api/v1/quizzes/*/edit")
                         .hasRole("TEACHER")
@@ -81,7 +88,8 @@ public class ApiSecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/join").hasRole("STUDENT")
                         .requestMatchers("/api/v1/quizzes/*/take", "/api/v1/attempts", "/api/v1/attempts/**")
                         .hasRole("STUDENT")
-                        .anyRequest().authenticated())
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().denyAll())
                 .oauth2ResourceServer(rs -> rs
                         .bearerTokenResolver(bearerTokenResolver())
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtUserConverter))

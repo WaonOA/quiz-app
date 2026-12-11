@@ -22,9 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = ApiExceptionHandlerTest.ThrowingController.class)
-@Import({ApiExceptionHandler.class, ApiExceptionHandlerTest.ThrowingController.class,
-        kz.iitu.quiz.config.I18nConfig.class, kz.iitu.quiz.i18n.I18nHelper.class,
-        kz.iitu.quiz.i18n.Plural.class, kz.iitu.quiz.i18n.Messages.class})
+@Import({ApiExceptionHandler.class, ApiExceptionHandlerTest.ThrowingController.class})
 @WithMockUser
 class ApiExceptionHandlerTest {
 

@@ -1,7 +1,6 @@
 package kz.iitu.quiz.api.error;
 
 import jakarta.validation.ConstraintViolation;
-import kz.iitu.quiz.config.UploadSizeLimitFilter;
 import kz.iitu.quiz.exception.AccessDeniedException;
 import kz.iitu.quiz.exception.FormValidationException;
 import kz.iitu.quiz.exception.InvalidCredentialsException;
@@ -28,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Turns exceptions thrown by API controllers into {@link ApiError} JSON. Pages keep GlobalExceptionHandler. */
+/** Turns exceptions thrown by API controllers into {@link ApiError} JSON. */
 @Slf4j
 @RestControllerAdvice(basePackages = "kz.iitu.quiz.api")
 public class ApiExceptionHandler {
@@ -88,7 +87,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> conflict(IllegalStateException ex) {
-        if (UploadSizeLimitFilter.isSizeLimit(ex)) {
+        if (isSizeLimit(ex)) {
             return uploadTooLarge();
         }
         if (!(ex instanceof MessageCode)) {
@@ -105,7 +104,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> unexpected(Exception ex) {
-        if (UploadSizeLimitFilter.isSizeLimit(ex)) {
+        if (isSizeLimit(ex)) {
             return uploadTooLarge(); // Tomcat reports multipart limits with its own exception types
         }
         log.error("Unexpected API error", ex);
@@ -147,5 +146,17 @@ public class ApiExceptionHandler {
             }
         }
         return args;
+    }
+
+    /** Upload size errors come wrapped differently by Tomcat and Spring; find one anywhere in the cause chain. */
+    private static boolean isSizeLimit(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String name = t.getClass().getSimpleName();
+            if (name.contains("SizeLimitExceeded") || name.contains("SizeException")
+                    || name.equals("MaxUploadSizeExceededException")) {
+                return true;
+            }
+        }
+        return false;
     }
 }
