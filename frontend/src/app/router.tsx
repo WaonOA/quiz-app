@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
+import { DashboardPage } from '../pages/DashboardPage'
 import { ErrorPage } from '../pages/ErrorPage'
 import { Placeholder } from '../pages/Placeholder'
 import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards'
@@ -20,7 +21,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireAuth />,
         children: [
-          { path: 'dashboard', element: <Placeholder title="Dashboard" /> },
+          { path: 'dashboard', element: <DashboardPage /> },
           {
             element: <RequireRole role="TEACHER" />,
             children: [

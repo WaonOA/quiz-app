@@ -1,0 +1,110 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { expect, test } from 'vitest'
+import type { QuizCard } from '../api/types'
+import { server } from '../test/server'
+import { renderApp, signIn, student, teacher } from '../test/renderApp'
+
+const card = (over: Partial<QuizCard>): QuizCard => ({
+  id: 1, title: 'Algebra basics', description: 'Linear equations', categoryCode: 'math', categoryName: 'Math',
+  authorName: 'Aru Teacher', questionCount: 5, durationSeconds: 150, status: 'PUBLISHED', publicQuiz: true,
+  joinCode: '123456', ...over,
+})
+
+function catalog(cards: QuizCard[] = [card({})]) {
+  let lastCategory: string | null = null
+  server.use(
+    http.get('/api/v1/categories', () => HttpResponse.json([{ id: 3, code: 'math', name: 'Math' }])),
+    http.get('/api/v1/quizzes', ({ request }) => {
+      lastCategory = new URL(request.url).searchParams.get('categoryId')
+      return HttpResponse.json(cards)
+    }),
+  )
+  return () => lastCategory
+}
+
+test('a student sees the catalog and no Create quiz button', async () => {
+  signIn(student)
+  catalog()
+  renderApp('/dashboard')
+  expect(await screen.findByText('Algebra basics')).toBeInTheDocument()
+  expect(screen.getByText('5 questions')).toBeInTheDocument()
+  expect(screen.getByText('3 min')).toBeInTheDocument()
+  expect(screen.queryByText(/Create quiz/)).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/quizzes/1/take')
+})
+
+test('picking a category filters the catalog', async () => {
+  signIn(student)
+  const lastCategory = catalog()
+  renderApp('/dashboard')
+  const chips = await screen.findByTestId('category-chips')
+  await userEvent.click(await within(chips).findByRole('button', { name: 'Math' }))
+  await waitFor(() => expect(lastCategory()).toBe('3'))
+})
+
+test('a wrong join code shows the translated error', async () => {
+  signIn(student)
+  catalog()
+  server.use(
+    http.post('/api/v1/quizzes/join', () =>
+      HttpResponse.json({ status: 404, code: 'error.quiz.notFound', args: [], fieldErrors: [] }, { status: 404 }),
+    ),
+  )
+  renderApp('/dashboard')
+  await userEvent.click(await screen.findByLabelText('Code digit 1'))
+  await userEvent.keyboard('999999')
+  await userEvent.click(screen.getByRole('button', { name: 'Join' }))
+  expect(await screen.findByText('Quiz not found.')).toBeInTheDocument()
+})
+
+test('a right join code opens the quiz with the code', async () => {
+  signIn(student)
+  catalog()
+  server.use(http.post('/api/v1/quizzes/join', () => HttpResponse.json({ quizId: 42 })))
+  const { router } = renderApp('/dashboard')
+  await userEvent.click(await screen.findByLabelText('Code digit 1'))
+  await userEvent.keyboard('123456')
+  await userEvent.click(screen.getByRole('button', { name: 'Join' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/quizzes/42/take'))
+  expect(router.state.location.search).toBe('?code=123456')
+})
+
+test('a live PIN opens the player page', async () => {
+  signIn(student)
+  catalog()
+  server.use(http.post('/api/v1/live/join', () => HttpResponse.json({ sessionId: 9 })))
+  const { router } = renderApp('/dashboard')
+  await userEvent.click(await screen.findByLabelText('PIN digit 1'))
+  await userEvent.keyboard('654321')
+  await userEvent.click(screen.getByRole('button', { name: 'Join the game' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/live/9/play'))
+})
+
+test('a teacher sees own quizzes with status, code and Start live only when published', async () => {
+  signIn(teacher)
+  catalog([])
+  server.use(
+    http.get('/api/v1/quizzes/mine', () =>
+      HttpResponse.json([
+        card({ id: 5, title: 'Draft quiz', status: 'DRAFT', joinCode: '111111' }),
+        card({ id: 6, title: 'Ready quiz', joinCode: '222222' }),
+      ]),
+    ),
+    http.post('/api/v1/live', ({ request }) => {
+      expect(new URL(request.url).searchParams.get('quizId')).toBe('6')
+      return HttpResponse.json({ sessionId: 77 })
+    }),
+  )
+  const { router } = renderApp('/dashboard')
+  const draft = (await screen.findByText('Draft quiz')).closest('article')!
+  expect(screen.getAllByRole('link', { name: /Create quiz/ }).length).toBeGreaterThan(0)
+  expect(within(draft).getByText('Draft')).toBeInTheDocument()
+  expect(within(draft).getByText('111111')).toBeInTheDocument()
+  expect(within(draft).queryByRole('button', { name: /Start live/ })).not.toBeInTheDocument()
+  expect(within(draft).getByRole('link', { name: 'Statistics' })).toHaveAttribute('href', '/statistics?quizId=5')
+  const ready = screen.getByText('Ready quiz').closest('article')!
+  await userEvent.click(within(ready).getByRole('button', { name: /Start live/ }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/live/77/host'))
+})

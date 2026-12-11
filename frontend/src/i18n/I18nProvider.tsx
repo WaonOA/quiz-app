@@ -8,6 +8,8 @@ interface I18nValue {
   setLang: (lang: Lang) => void
   t: T
   tp: TP
+  /** Whether a translation exists (for optional keys like category names). */
+  has: (key: string) => boolean
 }
 
 const I18nContext = createContext<I18nValue | null>(null)

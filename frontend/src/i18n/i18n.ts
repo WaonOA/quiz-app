@@ -30,7 +30,7 @@ export function pluralForm(lang: Lang, n: number): 'one' | 'few' | 'many' {
 export type T = (key: string, ...args: unknown[]) => string
 export type TP = (key: string, n: number) => string
 
-export function createT(lang: Lang): { t: T; tp: TP } {
+export function createT(lang: Lang): { t: T; tp: TP; has: (key: string) => boolean } {
   const messages = DICTS[lang]
   const t: T = (key, ...args) => {
     const pattern = messages[key]
@@ -41,7 +41,8 @@ export function createT(lang: Lang): { t: T; tp: TP } {
     return format(pattern, args)
   }
   const tp: TP = (key, n) => t(`${key}.${pluralForm(lang, n)}`, n)
-  return { t, tp }
+  const has = (key: string) => messages[key] !== undefined
+  return { t, tp, has }
 }
 
 export function isLang(value: unknown): value is Lang {
