@@ -22,7 +22,7 @@ import java.util.regex.Pattern;
  * anything else gets a generic text so internal details never reach the page.
  */
 @Slf4j
-@ControllerAdvice
+@ControllerAdvice(basePackages = "kz.iitu.quiz.controller")
 @RequiredArgsConstructor
 public class GlobalExceptionHandler {
 
