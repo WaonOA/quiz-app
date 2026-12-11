@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -58,6 +59,41 @@ class ApiSecurityTest {
         // No such endpoint yet: anything but 401/403 means the token was accepted.
         mvc.perform(get("/api/v1/does-not-exist").header("Authorization", "Bearer " + jwtService.issueAccessToken(teacher())))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadsArePublic() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Paths.get("target/test-uploads");
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Files.write(dir.resolve("public-test.png"), kz.iitu.quiz.support.ApiTestSupport.png());
+
+        mvc.perform(get("/uploads/public-test.png"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void openApiDescribesTheApi() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/v1/auth/login']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/quizzes']").exists())
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
+    }
+
+    @Test
+    void corsAllowsTheConfiguredFrontendOrigin() throws Exception {
+        mvc.perform(options("/api/v1/me").header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
+    void corsRejectsOtherOrigins() throws Exception {
+        mvc.perform(options("/api/v1/me").header("Origin", "https://evil.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

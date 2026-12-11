@@ -1,6 +1,7 @@
 package kz.iitu.quiz.security;
 
 import kz.iitu.quiz.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -24,6 +25,7 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 
+import java.util.Arrays;
 import java.util.Map;
 
 /**
@@ -41,14 +43,20 @@ public class ApiWebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final JwtDecoder jwtDecoder;
     private final JwtUserConverter userConverter;
 
-    public ApiWebSocketConfig(JwtDecoder jwtDecoder, UserRepository userRepository) {
+    private final String[] allowedOrigins;
+
+    public ApiWebSocketConfig(JwtDecoder jwtDecoder, UserRepository userRepository,
+                              @Value("${app.cors.allowed-origins:}") String[] allowedOrigins) {
         this.jwtDecoder = jwtDecoder;
+        this.allowedOrigins = Arrays.stream(allowedOrigins).map(String::trim).filter(o -> !o.isEmpty())
+                .toArray(String[]::new);
         this.userConverter = new JwtUserConverter(userRepository);
     }
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint("/ws-api").addInterceptors(new MarkApiSession());
+        // Without an Origin header (mobile apps) the handshake is allowed; browsers need a listed origin.
+        registry.addEndpoint("/ws-api").setAllowedOriginPatterns(allowedOrigins).addInterceptors(new MarkApiSession());
     }
 
     @Override

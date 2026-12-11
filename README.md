@@ -87,6 +87,23 @@ Reloading a page or losing the connection is fine: the client reconnects and ask
 current state. A student who joins mid-question plays from the next one. **End session** stops the game
 early (results so far are saved).
 
+## REST API
+
+The backend also serves a JSON API under `/api/v1` for the upcoming React frontend and a future mobile app
+(the Thymeleaf pages keep working meanwhile).
+
+- **Docs:** Swagger UI at http://localhost:8080/swagger-ui.html (OpenAPI JSON: `/v3/api-docs`).
+- **Login:** `POST /api/v1/auth/login` with `{"email", "password", "language"}` returns `accessToken` (15 min),
+  `refreshToken` (30 days) and the user. Send `Authorization: Bearer <accessToken>`; renew with
+  `POST /api/v1/auth/refresh`, end with `POST /api/v1/auth/logout`.
+- **Errors:** `{"status", "code", "args", "fieldErrors": [{"field", "code", "args"}]}`, where `code` is a key from
+  `i18n/messages*.properties` that the client translates.
+- **Saving a quiz:** `multipart/form-data` with part `quiz` (JSON) and optional files `image-<question index>`.
+- **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws-api` with
+  `Authorization: Bearer <accessToken>` in the CONNECT frame.
+- **Settings:** `JWT_SECRET` (at least 32 characters — set it outside development) and `CORS_ALLOWED_ORIGINS`
+  (default `http://localhost:5173`, the Vite dev server).
+
 ## Tests
 
 ```bash

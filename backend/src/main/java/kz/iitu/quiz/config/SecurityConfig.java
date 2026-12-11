@@ -49,13 +49,16 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // API WebSocket: authenticated by the token in the STOMP CONNECT frame (ApiWebSocketConfig)
                         .requestMatchers("/ws-api", "/ws-api/**").permitAll()
+                        // question images have random UUID names; <img> can't send a bearer token
+                        .requestMatchers("/uploads/**").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/register", "/login", "/error", "/error/**",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         // teacher area
                         .requestMatchers("/quizzes/new", "/quizzes/*/edit", "/statistics", "/statistics/**").hasRole("TEACHER")
                         .requestMatchers("/live/start/**", "/live/*/host").hasRole("TEACHER")
                         .requestMatchers("/live/join", "/live/*/play").hasRole("STUDENT")
-                        .requestMatchers("/uploads/**", "/ws/**").authenticated()
+                        .requestMatchers("/ws/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/quizzes/join").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.POST, "/quizzes", "/quizzes/*").hasRole("TEACHER")
                         // student area
