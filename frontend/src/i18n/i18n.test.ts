@@ -6,6 +6,12 @@ describe('format', () => {
     expect(format('Question {0} of {1}', [2, 5])).toBe('Question 2 of 5')
   })
 
+  test('fills Bean Validation names from the API args [min, max] or [value]', () => {
+    expect(format('max {max} characters', [0, 500])).toBe('max 500 characters')
+    expect(format('{min} to {max} answers', [2, 6])).toBe('2 to 6 answers')
+    expect(format('at least {value} seconds', [10])).toBe('at least 10 seconds')
+  })
+
   test('keeps a placeholder without an argument', () => {
     expect(format('{0} and {1}', ['a'])).toBe('a and {1}')
   })

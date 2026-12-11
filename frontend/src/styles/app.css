@@ -5,3 +5,8 @@ button.lang-option {
   font-family: inherit;
   cursor: pointer;
 }
+
+/* The answer input has no border of its own: mark the whole row. */
+.option-edit:has(.input.is-invalid) {
+  border-color: var(--error);
+}

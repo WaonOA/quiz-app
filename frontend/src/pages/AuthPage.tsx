@@ -2,7 +2,7 @@ import { Fragment, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import type { Role } from '../api/types'
 import { useAuth } from '../auth/AuthProvider'
-import { FieldError } from '../components/FieldError'
+import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors, type FormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { LangSwitch } from '../layout/LangSwitch'
@@ -74,11 +74,7 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} noValidate>
-      {errors.general && (
-        <div className="alert alert-error" role="alert">
-          {t(errors.general.code, ...errors.general.args)}
-        </div>
-      )}
+      <GeneralErrors errors={errors} />
       <div className="form-group">
         <label htmlFor="login-email">{t('auth.email')}</label>
         <input
@@ -142,11 +138,7 @@ function RegisterForm() {
 
   return (
     <form onSubmit={submit} noValidate>
-      {errors.general && (
-        <div className="alert alert-error" role="alert">
-          {t(errors.general.code, ...errors.general.args)}
-        </div>
-      )}
+      <GeneralErrors errors={errors} />
       <div className="form-group">
         <label htmlFor="fullName">{t('auth.fullName')}</label>
         <input id="fullName" className={invalid('fullName')} autoComplete="name" maxLength={120}

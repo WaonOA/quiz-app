@@ -7,11 +7,18 @@ export const LANGS: Lang[] = ['ru', 'kk', 'en']
 
 const DICTS: Record<Lang, Record<string, string>> = { ru, kk, en }
 
-/** Fills {0}, {1}, … like Java's MessageFormat; a placeholder without an argument stays as is. */
+/**
+ * Bean Validation messages use names; the API sends their values as args in this order:
+ * [min, max] for @Size, [value] for @Min / @Max.
+ */
+const NAMED_ARGS: Record<string, number> = { min: 0, max: 1, value: 0 }
+
+/** Fills {0}, {1}, … like Java's MessageFormat (and {min} / {max} / {value}); a placeholder without an argument stays. */
 export function format(pattern: string, args: unknown[]): string {
-  return pattern.replace(/\{(\d+)\}/g, (match, i: string) =>
-    args[Number(i)] !== undefined ? String(args[Number(i)]) : match,
-  )
+  return pattern.replace(/\{(\d+|min|max|value)\}/g, (match, name: string) => {
+    const i = name in NAMED_ARGS ? NAMED_ARGS[name] : Number(name)
+    return args[i] !== undefined ? String(args[i]) : match
+  })
 }
 
 /** Russian has one / few / many; Kazakh and English use one / many (same rules as the backend). */

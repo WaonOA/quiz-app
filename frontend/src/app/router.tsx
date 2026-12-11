@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { QuizBuilderPage } from '../pages/QuizBuilderPage'
 import { ErrorPage } from '../pages/ErrorPage'
 import { Placeholder } from '../pages/Placeholder'
 import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards'
@@ -25,8 +26,8 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole role="TEACHER" />,
             children: [
-              { path: 'quizzes/new', element: <Placeholder title="New quiz" /> },
-              { path: 'quizzes/:id/edit', element: <Placeholder title="Edit quiz" /> },
+              { path: 'quizzes/new', element: <QuizBuilderPage /> },
+              { path: 'quizzes/:id/edit', element: <QuizBuilderPage /> },
               { path: 'statistics', element: <Placeholder title="Statistics" /> },
               { path: 'live/:id/host', element: <Placeholder title="Live host" /> },
             ],
