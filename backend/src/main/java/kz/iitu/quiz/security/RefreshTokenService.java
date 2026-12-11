@@ -68,6 +68,12 @@ public class RefreshTokenService {
         return new Rotation(token.getUserId(), store(token.getUserId(), successor));
     }
 
+    /** Signs the user out everywhere (e.g. after a password change). */
+    @Transactional
+    public void revokeAll(Long userId) {
+        repository.revokeAllForUser(userId, clock.instant());
+    }
+
     @Transactional
     public void revoke(String rawToken) {
         repository.findByTokenHash(hash(rawToken)).ifPresent(token -> {

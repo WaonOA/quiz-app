@@ -70,6 +70,21 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new NotFoundException("error.404.text"));
     }
 
+    @Transactional
+    public void changeName(Long userId, String fullName) {
+        userRepository.findById(userId).ifPresent(user -> user.setFullName(fullName.trim()));
+    }
+
+    /** 400 on {@code currentPassword} when it does not match the saved one. */
+    @Transactional
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("error.404.text"));
+        if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+            throw new FormValidationException("currentPassword", "validation.currentPassword.wrong");
+        }
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+    }
+
     /** Saves the interface language the user picked (ignored if it isn't a supported one). */
     @Transactional
     public void updatePreferredLanguage(Long userId, String language) {

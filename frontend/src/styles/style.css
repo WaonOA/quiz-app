@@ -118,6 +118,8 @@ p { margin: 0 0 .75rem; }
 .nav-right { margin-left: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-width: 0; }
 .nav-user { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nav-user-info { min-width: 0; }
+.nav-user-link { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; border-radius: var(--radius); }
+.nav-user-link:hover .nav-user-name { color: var(--primary); }
 .nav-user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
 .nav-user-name { font-weight: 500; line-height: 1.2; font-size: .93rem; }
 .nav-avatar {
@@ -1095,3 +1097,10 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 @media (max-width: 960px) { .builder-layout { grid-template-columns: 1fr; } .builder-aside { position: static; } }
 /* .form-group label would turn the switch into a block and squash its track */
 .form-group label.toggle { display: inline-flex; margin-bottom: 0; font-weight: 400; color: var(--text); font-size: .93rem; }
+
+/* ---------- Profile ---------- */
+.profile-summary { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.profile-avatar { width: 52px; height: 52px; font-size: 1.1rem; }
+.profile-name { font-size: 1.15rem; font-weight: 600; }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
+.profile-grid h2 { font-size: 1.1rem; margin: 0 0 16px; }

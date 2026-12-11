@@ -15,6 +15,7 @@ import java.util.UUID;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -150,5 +151,58 @@ class AuthApiControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"language\":\"de\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.language").value("en"));
+    }
+
+    @Test
+    void putNameChangesTheNameAndValidatesIt() throws Exception {
+        String token = "Bearer " + JsonPath.read(register(uniqueEmail(), "en"), "$.accessToken");
+
+        mvc.perform(put("/api/v1/me/name").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"  Aru Nurlanova  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Aru Nurlanova"));
+        mvc.perform(put("/api/v1/me/name").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("fullName"))
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("validation.fullName.required"));
+        mvc.perform(get("/api/v1/me").header("Authorization", token))
+                .andExpect(jsonPath("$.fullName").value("Aru Nurlanova"));
+    }
+
+    @Test
+    void changingThePasswordNeedsTheCurrentOneAndSignsOutOtherDevices() throws Exception {
+        String email = uniqueEmail();
+        String registered = register(email, "en");
+        String token = "Bearer " + JsonPath.read(registered, "$.accessToken");
+        String oldRefresh = JsonPath.read(registered, "$.refreshToken");
+
+        mvc.perform(post("/api/v1/me/password").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"wrong-password\",\"newPassword\":\"brand-new-pass\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("currentPassword"))
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("validation.currentPassword.wrong"));
+        mvc.perform(post("/api/v1/me/password").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"password123\",\"newPassword\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("newPassword"))
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("validation.password.size"));
+
+        mvc.perform(post("/api/v1/me/password").header("Authorization", token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"password123\",\"newPassword\":\"brand-new-pass\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andExpect(jsonPath("$.user.email").value(email));
+
+        mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + oldRefresh + "\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"password123\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"brand-new-pass\"}"))
+                .andExpect(status().isOk());
     }
 }

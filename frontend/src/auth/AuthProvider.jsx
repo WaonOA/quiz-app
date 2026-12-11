@@ -86,9 +86,20 @@ export function AuthProvider({ children }) {
     [setLang, user],
   )
 
+  const changeName = useCallback(async (fullName) => {
+    setUser(await api('/me/name', { method: 'PUT', json: { fullName } }))
+  }, [])
+
+  /** Other devices are signed out by the server; this tab keeps going with the new token pair. */
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const data = await api('/me/password', { method: 'POST', json: { currentPassword, newPassword } })
+    setTokens(data.accessToken, data.refreshToken)
+    setUser(data.user)
+  }, [])
+
   const value = useMemo(
-    () => ({ user, ready, login, register, logout, updateLanguage }),
-    [user, ready, login, register, logout, updateLanguage],
+    () => ({ user, ready, login, register, logout, updateLanguage, changeName, changePassword }),
+    [user, ready, login, register, logout, updateLanguage, changeName, changePassword],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -141,8 +141,12 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   and its own copies of the uploaded images.
 - **Deleting a quiz:** `DELETE /api/v1/quizzes/{id}` (author only, 204). A quiz that students already took
   (attempts or Live games) is kept: 409 `error.quiz.hasAttempts`, so nobody loses results.
+- **Profile:** `PUT /api/v1/me/name` changes the name; `POST /api/v1/me/password` with
+  `currentPassword` and `newPassword` changes the password, signs out every other device (all refresh
+  tokens are revoked) and returns a fresh token pair for the current one.
 - **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws` with
   `Authorization: Bearer <accessToken>` in the CONNECT frame.
+  Both sides send STOMP heartbeats every 10 s, so a connection that died silently is noticed.
 - **Public without a token:** `/api/v1/auth/**`, `/uploads/**`, `/images/demo/**`, Swagger, the `/ws` handshake.
   Any other path outside `/api` is denied.
 

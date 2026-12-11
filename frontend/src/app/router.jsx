@@ -5,6 +5,7 @@ import { DashboardPage } from '../pages/DashboardPage'
 import { LiveHostPage } from '../pages/LiveHostPage'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { MyAttemptsPage } from '../pages/MyAttemptsPage'
+import { ProfilePage } from '../pages/ProfilePage'
 import { QuizBuilderPage } from '../pages/QuizBuilderPage'
 import { StatisticsPage } from '../pages/StatisticsPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
@@ -28,6 +29,7 @@ export const routes = [
         element: <RequireAuth />,
         children: [
           { path: 'dashboard', element: <DashboardPage /> },
+          { path: 'profile', element: <ProfilePage /> },
           {
             element: <RequireRole role="TEACHER" />,
             children: [

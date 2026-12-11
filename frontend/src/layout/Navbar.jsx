@@ -57,13 +57,15 @@ export function Navbar() {
           <LangSwitch />
           {user ? (
             <div className="nav-user">
-              <span className="nav-avatar" aria-hidden="true">
-                {initials(user.fullName)}
-              </span>
-              <div className="nav-user-info">
-                <div className="nav-user-name">{user.fullName}</div>
-                <div className="nav-user-role">{t(`enum.role.${user.role}`)}</div>
-              </div>
+              <Link className="nav-user-link" to="/profile" title={t('profile.title')}>
+                <span className="nav-avatar" aria-hidden="true">
+                  {initials(user.fullName)}
+                </span>
+                <div className="nav-user-info">
+                  <div className="nav-user-name">{user.fullName}</div>
+                  <div className="nav-user-role">{t(`enum.role.${user.role}`)}</div>
+                </div>
+              </Link>
               <button type="button" className="nav-logout" onClick={() => void onLogout()}>
                 {t('nav.logout')}
               </button>
