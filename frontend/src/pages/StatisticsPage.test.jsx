@@ -58,3 +58,18 @@ test('a teacher without quizzes is asked to create one', async () => {
   renderApp('/statistics')
   expect(await screen.findByText('Create and publish a quiz to start collecting statistics.')).toBeInTheDocument()
 })
+
+test('Export CSV downloads the leaderboard and the hardest questions', async () => {
+  let blob = null
+  URL.createObjectURL = (b) => {
+    blob = b
+    return 'blob:csv'
+  }
+  URL.revokeObjectURL = () => {}
+  server.use(http.get('/api/v1/statistics', () => HttpResponse.json(stats())))
+  renderApp('/statistics')
+  await userEvent.click(await screen.findByRole('button', { name: 'Export CSV' }))
+  const text = await blob.text()
+  expect(text).toContain('Dana,100,1:01')
+  expect(text).toContain('Hard one,8,25')
+})

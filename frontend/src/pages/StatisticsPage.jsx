@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { BarChart } from '../components/BarChart'
 import { PeriodSelect, toPeriod } from '../components/PeriodSelect'
 import { useI18n } from '../i18n/I18nProvider'
+import { downloadCsv } from '../utils/csv'
 import { clock } from '../utils/duration'
 
 const BUCKET_LABELS = ['0–20', '21–40', '41–60', '61–80', '81–100']
@@ -27,6 +28,18 @@ export function StatisticsPage() {
 
   const stats = query.data
   const selectedTitle = stats?.quizzes?.find((qz) => qz.id === stats.selectedQuizId)?.title
+
+  function exportCsv() {
+    downloadCsv(`statistics-${selectedTitle ?? stats.selectedQuizId}.csv`, [
+      [t('stats.leaderboard')],
+      ['#', t('stats.col.student'), t('attempts.best'), t('attempts.col.time')],
+      ...stats.leaderboard.map((r) => [r.place, r.studentName, r.bestScore, clock(r.timeSpentSeconds)]),
+      [],
+      [t('stats.hardest')],
+      [t('stats.col.question'), t('stats.col.answers'), t('stats.col.correct')],
+      ...stats.hardestQuestions.map((h) => [h.text, h.answers, h.correctPercent]),
+    ])
+  }
   return (
     <main className="container">
       <div className="page-header">
@@ -55,6 +68,9 @@ export function StatisticsPage() {
               <label htmlFor="period">{t('stats.period')}</label>
               <PeriodSelect id="period" value={period} onChange={(p) => apply({ period: p })} />
             </div>
+            <button type="button" className="btn btn-secondary" onClick={exportCsv}>
+              {t('stats.export')}
+            </button>
           </div>
         )}
       </div>
