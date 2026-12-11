@@ -66,10 +66,32 @@ The teacher also owns a **Live demo** quiz (5 questions of all types, one with a
 Images: PNG, JPEG, WEBP or GIF up to 5 MB. Files are stored under a random UUID name in `app.upload-dir`
 and served at `/uploads/**` to signed-in users only.
 
+## Frontend (React)
+
+The new client lives in `frontend/` (Vite + React + TypeScript). It talks to the backend only through
+the JSON API `/api/v1` and the Live WebSocket `/ws-api`, the same way a future mobile app will.
+The old Thymeleaf pages on http://localhost:8080 keep working until they are removed.
+
+Needs Node.js 20+. The backend must be running on port 8080 (the dev server proxies `/api`, `/uploads`
+and `/ws-api` to it).
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173
+npm run test       # unit and page tests (Vitest, API mocked with MSW)
+npm run build      # type check + production build into frontend/dist
+npm run i18n       # after editing backend/src/main/resources/i18n/messages_*.properties
+```
+
+Translations (ru/kk/en) are generated from the backend's `messages_*.properties` into
+`frontend/src/i18n/*.json`, so both clients use the same keys. See `frontend/README.md` for the layout.
+
 ## Running a Live demo
 
-You need three browser sessions that don't share cookies, for example a normal window, an incognito
-window and a second browser.
+You need three browser sessions that don't share cookies or local storage, for example a normal window,
+an incognito window and a second browser. This works the same on the old pages (port 8080) and in the
+React client (port 5173).
 
 1. **Teacher** (`teacher@quiz.kz`): on the Dashboard, find **Live demo** and click **▶ Start live**
    (or use **Start live** on the quiz edit page). The lobby shows a 6-digit **PIN**.
@@ -110,6 +132,8 @@ The backend also serves a JSON API under `/api/v1` for the upcoming React fronte
 cd backend
 ./mvnw test
 ```
+
+Frontend tests: `cd frontend && npm run test`.
 
 The tests don't need PostgreSQL (the WebSocket test uses an in-memory H2 database). They cover:
 - unit tests (Mockito): scoring, timeouts, join code generation, draft/publish rules, validation per
