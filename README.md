@@ -141,6 +141,8 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   and its own copies of the uploaded images.
 - **Deleting a quiz:** `DELETE /api/v1/quizzes/{id}` (author only, 204). A quiz that students already took
   (attempts or Live games) is kept: 409 `error.quiz.hasAttempts`, so nobody loses results.
+- **Catalog:** `GET /api/v1/quizzes?categoryId=&q=&page=0&size=12` returns
+  `{items, page, size, totalItems, totalPages}`; `q` searches the title and description, `size` is at most 50.
 - **Quiz options:** `shuffleQuestions` gives every attempt its own order of questions and answers
   (seeded by the attempt id, so a reload keeps it; Live games keep the authored order). `maxAttempts`
   (1–100, empty = no limit) caps the attempts one student may start; Live games do not count, and an

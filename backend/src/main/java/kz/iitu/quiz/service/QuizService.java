@@ -1,6 +1,7 @@
 package kz.iitu.quiz.service;
 
 import kz.iitu.quiz.dto.AnswerOptionForm;
+import kz.iitu.quiz.dto.CatalogPage;
 import kz.iitu.quiz.dto.QuestionForm;
 import kz.iitu.quiz.dto.QuizCardDto;
 import kz.iitu.quiz.dto.QuizForm;
@@ -18,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.*;
 import java.util.function.Function;
@@ -46,12 +50,17 @@ public class QuizService {
         return categoryRepository.findAllByOrderByNameAsc();
     }
 
-    /** Published public quizzes, optionally filtered by category. */
-    public List<QuizCardDto> catalog(Long categoryId) {
-        List<Quiz> quizzes = categoryId == null
-                ? quizRepository.findCatalog(QuizStatus.PUBLISHED)
-                : quizRepository.findCatalogByCategory(QuizStatus.PUBLISHED, categoryId);
-        return toCards(quizzes);
+    public static final int CATALOG_MAX_PAGE_SIZE = 50;
+
+    /** One page of published public quizzes, optionally filtered by category and a search text. */
+    public CatalogPage catalog(Long categoryId, String query, int page, int size) {
+        int pageSize = Math.min(Math.max(size, 1), CATALOG_MAX_PAGE_SIZE);
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        String search = needle.isEmpty() ? "" : "%" + needle.replace("%", "").replace("_", "") + "%";
+        Page<Quiz> result = quizRepository.findCatalog(QuizStatus.PUBLISHED, categoryId, search,
+                PageRequest.of(Math.max(page, 0), pageSize));
+        return new CatalogPage(toCards(result.getContent()), result.getNumber(), pageSize,
+                result.getTotalElements(), result.getTotalPages());
     }
 
     public List<QuizCardDto> quizzesByAuthor(Long authorId) {

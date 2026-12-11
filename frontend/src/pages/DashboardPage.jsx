@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
@@ -202,21 +202,43 @@ function MyQuizzes() {
   )
 }
 
+const CATALOG_PAGE_SIZE = 12
+
+/** `value`, once it has stopped changing for `delay` ms (so typing does not send a request per key). */
+function useDebounced(value, delay) {
+  const [settled, setSettled] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay)
+    return () => clearTimeout(timer)
+  }, [value, delay])
+  return settled
+}
+
 function Catalog({ isStudent }) {
   const { t, has } = useI18n()
   const [params, setParams] = useSearchParams()
   const selected = params.get('category')
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/categories') })
-  const quizzes = useQuery({
-    queryKey: ['quizzes', 'catalog', selected],
-    queryFn: () => api(selected ? `/quizzes?categoryId=${selected}` : '/quizzes'),
-  })
-
   const [search, setSearch] = useState('')
-  const needle = search.trim().toLowerCase()
-  const shown = quizzes.data?.filter(
-    (q) => !needle || q.title.toLowerCase().includes(needle) || (q.description ?? '').toLowerCase().includes(needle),
-  )
+  const query = useDebounced(search.trim(), 300)
+  // The page belongs to one search + subject; changing either starts again at the first page.
+  const filterKey = `${selected ?? ''}|${query}`
+  const [paging, setPaging] = useState({ filterKey, page: 0 })
+  const page = paging.filterKey === filterKey ? paging.page : 0
+  const goTo = (next) => setPaging({ filterKey, page: next })
+
+  const quizzes = useQuery({
+    queryKey: ['quizzes', 'catalog', selected, query, page],
+    queryFn: () => {
+      const params = new URLSearchParams({ page: String(page), size: String(CATALOG_PAGE_SIZE) })
+      if (selected) params.set('categoryId', selected)
+      if (query) params.set('q', query)
+      return api(`/quizzes?${params}`)
+    },
+    placeholderData: keepPreviousData,
+  })
+  const shown = quizzes.data?.items
+  const totalPages = quizzes.data?.totalPages ?? 0
 
   const choose = (value) => setParams(value === '' ? {} : { category: value })
 
@@ -276,7 +298,28 @@ function Catalog({ isStudent }) {
         </div>
       )}
       {shown && shown.length > 0 && (
-        <p className="muted small catalog-count">{t('dashboard.catalog.count', shown.length)}</p>
+        <p className="muted small catalog-count">{t('dashboard.catalog.count', quizzes.data.totalItems)}</p>
+      )}
+      {totalPages > 1 && (
+        <nav className="pager" aria-label={t('dashboard.catalog.pages')}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={page === 0}
+            onClick={() => goTo(page - 1)}
+          >
+            {t('common.previous')}
+          </button>
+          <span className="muted small">{t('dashboard.catalog.page', page + 1, totalPages)}</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={page + 1 >= totalPages}
+            onClick={() => goTo(page + 1)}
+          >
+            {t('common.next')}
+          </button>
+        </nav>
       )}
     </section>
   )

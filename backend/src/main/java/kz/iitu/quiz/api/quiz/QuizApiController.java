@@ -2,6 +2,7 @@ package kz.iitu.quiz.api.quiz;
 
 import jakarta.validation.Valid;
 import kz.iitu.quiz.config.AppUserDetails;
+import kz.iitu.quiz.dto.CatalogPage;
 import kz.iitu.quiz.dto.QuestionForm;
 import kz.iitu.quiz.dto.QuizCardDto;
 import kz.iitu.quiz.dto.QuizForm;
@@ -33,8 +34,11 @@ public class QuizApiController {
     private final QuizService quizService;
 
     @GetMapping
-    public List<QuizCardDto> catalog(@RequestParam(name = "categoryId", required = false) Long categoryId) {
-        return quizService.catalog(categoryId);
+    public CatalogPage catalog(@RequestParam(name = "categoryId", required = false) Long categoryId,
+                               @RequestParam(name = "q", required = false) String query,
+                               @RequestParam(name = "page", defaultValue = "0") int page,
+                               @RequestParam(name = "size", defaultValue = "12") int size) {
+        return quizService.catalog(categoryId, query, page, size);
     }
 
     @GetMapping("/mine")

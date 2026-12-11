@@ -89,7 +89,9 @@ test('publish sends the quiz as multipart with the image of the second question 
       return HttpResponse.json({ id: 11, joinCode: '555555', status: 'PUBLISHED' })
     }),
     http.get('/api/v1/quizzes/mine', () => HttpResponse.json([])),
-    http.get('/api/v1/quizzes', () => HttpResponse.json([])),
+    http.get('/api/v1/quizzes', () =>
+      HttpResponse.json({ items: [], page: 0, size: 12, totalItems: 0, totalPages: 0 }),
+    ),
   )
   const { router } = renderApp('/quizzes/new')
   await fillValidQuiz()
@@ -160,7 +162,9 @@ test('editing loads the quiz, shows its code and saves with PUT', async () => {
       return HttpResponse.json({ id: 5, joinCode: '424242', status: 'DRAFT' })
     }),
     http.get('/api/v1/quizzes/mine', () => HttpResponse.json([])),
-    http.get('/api/v1/quizzes', () => HttpResponse.json([])),
+    http.get('/api/v1/quizzes', () =>
+      HttpResponse.json({ items: [], page: 0, size: 12, totalItems: 0, totalPages: 0 }),
+    ),
   )
   renderApp('/quizzes/5/edit')
   expect(await screen.findByText('424242')).toBeInTheDocument()

@@ -25,9 +25,9 @@ class AttemptApiControllerTest {
     @Autowired MockMvc mvc;
 
     int demoQuizId(String token) throws Exception {
-        String body = mvc.perform(get("/api/v1/quizzes").header("Authorization", token))
+        String body = mvc.perform(get("/api/v1/quizzes").param("q", "Algebra basics").header("Authorization", token))
                 .andReturn().getResponse().getContentAsString();
-        List<Integer> ids = JsonPath.read(body, "$[?(@.title == 'Algebra basics')].id");
+        List<Integer> ids = JsonPath.read(body, "$.items[?(@.title == 'Algebra basics')].id");
         return ids.get(0);
     }
 

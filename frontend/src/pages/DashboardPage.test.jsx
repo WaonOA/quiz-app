@@ -25,8 +25,20 @@ function catalog(cards = [card({})]) {
   server.use(
     http.get('/api/v1/categories', () => HttpResponse.json([{ id: 3, code: 'math', name: 'Math' }])),
     http.get('/api/v1/quizzes', ({ request }) => {
-      lastCategory = new URL(request.url).searchParams.get('categoryId')
-      return HttpResponse.json(cards)
+      // Behaves like the server: search on title/description, then pages of `size`.
+      const params = new URL(request.url).searchParams
+      lastCategory = params.get('categoryId')
+      const q = (params.get('q') ?? '').toLowerCase()
+      const page = Number(params.get('page') ?? 0)
+      const size = Number(params.get('size') ?? 12)
+      const found = cards.filter((c) => !q || `${c.title} ${c.description}`.toLowerCase().includes(q))
+      return HttpResponse.json({
+        items: found.slice(page * size, page * size + size),
+        page,
+        size,
+        totalItems: found.length,
+        totalPages: Math.ceil(found.length / size),
+      })
     }),
   )
   return () => lastCategory
@@ -53,14 +65,15 @@ test('picking a category filters the catalog', async () => {
   await waitFor(() => expect(lastCategory()).toBe('3'))
 })
 
-test('the search box filters the catalog by title', async () => {
+test('the search box asks the server for matching quizzes', async () => {
   signIn(student)
   catalog([card({}), card({ id: 2, title: 'Java fundamentals', description: 'OOP' })])
   renderApp('/dashboard')
   expect(await screen.findByText('Java fundamentals')).toBeInTheDocument()
   expect(screen.getByText('2 quizzes available')).toBeInTheDocument()
   await userEvent.type(screen.getByRole('searchbox', { name: 'Search quizzes' }), 'java')
-  expect(screen.queryByText('Algebra basics')).not.toBeInTheDocument()
+  // The search runs on the server once typing pauses.
+  await waitFor(() => expect(screen.queryByText('Algebra basics')).not.toBeInTheDocument())
   expect(screen.getByText('Java fundamentals')).toBeInTheDocument()
   expect(screen.getByText('1 quizzes available')).toBeInTheDocument()
 })
@@ -172,4 +185,18 @@ test('Delete asks first, removes the quiz and shows why when students already to
   const taken = screen.getByText('Taken quiz').closest('article')
   await userEvent.click(within(taken).getByRole('button', { name: 'Delete' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Students have already taken this quiz')
+})
+
+test('the catalog comes in pages with Next and Previous', async () => {
+  signIn(student)
+  catalog(Array.from({ length: 13 }, (_, i) => card({ id: i + 1, title: `Quiz ${i + 1}` })))
+  renderApp('/dashboard')
+  expect(await screen.findByText('Quiz 1')).toBeInTheDocument()
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
+  expect(screen.queryByText('Quiz 13')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  expect(await screen.findByText('Quiz 13')).toBeInTheDocument()
+  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
 })

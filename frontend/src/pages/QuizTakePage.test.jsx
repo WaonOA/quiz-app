@@ -155,7 +155,9 @@ test('exit asks first, then leaves the attempt', async () => {
       return new HttpResponse(null, { status: 204 })
     }),
     http.get('/api/v1/categories', () => HttpResponse.json([])),
-    http.get('/api/v1/quizzes', () => HttpResponse.json([])),
+    http.get('/api/v1/quizzes', () =>
+      HttpResponse.json({ items: [], page: 0, size: 12, totalItems: 0, totalPages: 0 }),
+    ),
   )
   const { router } = renderApp('/quizzes/4/take')
   await user().click(await screen.findByRole('button', { name: 'Exit quiz' }))
@@ -192,7 +194,9 @@ test('exit still leaves for the dashboard when the server refuses it, with no un
     http.get('/api/v1/quizzes/4/take', () => HttpResponse.json({ question: question(), finishedAttemptId: null })),
     http.post('/api/v1/attempts/70/exit', () => new HttpResponse('Bad Gateway', { status: 502 })),
     http.get('/api/v1/categories', () => HttpResponse.json([])),
-    http.get('/api/v1/quizzes', () => HttpResponse.json([])),
+    http.get('/api/v1/quizzes', () =>
+      HttpResponse.json({ items: [], page: 0, size: 12, totalItems: 0, totalPages: 0 }),
+    ),
   )
   const { router } = renderApp('/quizzes/4/take')
   await user().click(await screen.findByRole('button', { name: 'Exit quiz' }))

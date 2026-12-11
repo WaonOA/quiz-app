@@ -72,10 +72,10 @@ class QuizApiControllerTest {
 
         String body = mvc.perform(get("/api/v1/quizzes").header("Authorization", student))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").isNotEmpty())
+                .andExpect(jsonPath("$.items[0].title").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
-        List<Integer> ids = JsonPath.read(body, "$[*].id");
-        List<String> statuses = JsonPath.read(body, "$[*].status");
+        List<Integer> ids = JsonPath.read(body, "$.items[*].id");
+        List<String> statuses = JsonPath.read(body, "$.items[*].status");
 
         assertThat(ids).doesNotContain(draftId.intValue());
         assertThat(statuses).containsOnly("PUBLISHED");
@@ -325,5 +325,32 @@ class QuizApiControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("error.quiz.noAttemptsLeft"))
                 .andExpect(jsonPath("$.args[0]").value(1));
+    }
+
+    @Test
+    void catalogComesInPagesAndSearchesOnTheServer() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String marker = "Paging" + java.util.UUID.randomUUID().toString().substring(0, 6);
+        for (int i = 0; i < 3; i++) {
+            String json = quizJson(categoryId(token), 1).replace("API quiz", marker + " " + i);
+            mvc.perform(multipart("/api/v1/quizzes").file(quizPart(json)).param("publish", "true")
+                    .header("Authorization", token)).andExpect(status().isOk());
+        }
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+
+        mvc.perform(get("/api/v1/quizzes").param("q", marker.toLowerCase()).param("size", "2")
+                        .header("Authorization", student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.totalItems").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items[0].title").value(marker + " 2"));
+        mvc.perform(get("/api/v1/quizzes").param("q", marker).param("size", "2").param("page", "1")
+                        .header("Authorization", student))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].title").value(marker + " 0"));
+        mvc.perform(get("/api/v1/quizzes").param("size", "500").header("Authorization", student))
+                .andExpect(jsonPath("$.size").value(50));
     }
 }

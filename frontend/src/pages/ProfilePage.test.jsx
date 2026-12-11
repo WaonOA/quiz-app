@@ -12,7 +12,9 @@ test('the name in the top bar opens the profile, where the name can be changed',
       const { fullName } = await request.json()
       return HttpResponse.json({ ...student, fullName: fullName.trim() })
     }),
-    http.get('/api/v1/quizzes', () => HttpResponse.json([])),
+    http.get('/api/v1/quizzes', () =>
+      HttpResponse.json({ items: [], page: 0, size: 12, totalItems: 0, totalPages: 0 }),
+    ),
     http.get('/api/v1/categories', () => HttpResponse.json([])),
   )
   renderApp('/dashboard')
