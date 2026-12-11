@@ -1023,7 +1023,7 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .result-facts dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .result-review { padding-left: 28px; min-width: 0; }
 .result-review .table-wrap { border: 0; border-radius: 0; }
-.review-num { width: 36px; font-variant-numeric: tabular-nums; }
+.review-num { width: 1%; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .review-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: var(--radius-sm); vertical-align: middle; margin-right: 10px; }
 .page-header .tag-live { margin-left: 8px; }
 @media (max-width: 900px) { .result-layout { grid-template-columns: 1fr; } .result-aside { border-right: 0; padding-right: 0; } .result-review { padding-left: 0; margin-top: 28px; } }
