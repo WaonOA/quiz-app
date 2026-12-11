@@ -79,6 +79,7 @@ public class ApiSecurityConfig {
                         .hasRole("TEACHER")
                         .requestMatchers("/api/v1/statistics", "/api/v1/statistics/**").hasRole("TEACHER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes").hasRole("TEACHER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/*/copy").hasRole("TEACHER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/live/join").hasRole("STUDENT")
                         .requestMatchers("/api/v1/live/*/player").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.POST, "/api/v1/live").hasRole("TEACHER")

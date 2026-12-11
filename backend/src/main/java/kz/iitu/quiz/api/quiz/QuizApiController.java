@@ -69,6 +69,14 @@ public class QuizApiController {
         return save(me, id, form, publish, request);
     }
 
+    /** A copy of the author's quiz as a new draft with a new join code. */
+    @PostMapping("/{id}/copy")
+    public QuizSavedResponse copy(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long id) {
+        Long copyId = quizService.copyQuiz(id, me.getId());
+        QuizCardDto copy = quizService.getAuthorSummary(copyId, me.getId());
+        return new QuizSavedResponse(copy.id(), copy.joinCode(), copy.status());
+    }
+
     @PostMapping("/join")
     public JoinResponse join(@RequestBody JoinRequest request) {
         return new JoinResponse(quizService.findPublishedIdByJoinCode(request.code()));

@@ -137,6 +137,8 @@ Everything the clients do goes through the JSON API under `/api/v1`.
 - **Errors:** `{"status", "code", "args", "fieldErrors": [{"field", "code", "args"}]}`, where `code` is a message key
   that the client translates (see `frontend/src/i18n/`).
 - **Saving a quiz:** `multipart/form-data` with part `quiz` (JSON) and optional files `image-<question index>`.
+- **Copying a quiz:** `POST /api/v1/quizzes/{id}/copy` (author only) makes a draft with a new join code
+  and its own copies of the uploaded images.
 - **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws` with
   `Authorization: Bearer <accessToken>` in the CONNECT frame.
 - **Public without a token:** `/api/v1/auth/**`, `/uploads/**`, `/images/demo/**`, Swagger, the `/ws` handshake.

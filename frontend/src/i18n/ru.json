@@ -253,6 +253,8 @@
   "quiz.builder.uploadTooLarge": "Файл слишком большой: каждая картинка — не больше {0} МБ. Изменения не сохранены.",
   "quiz.builder.visibility": "Доступ",
   "quiz.builder.visibility.hint": "(виден в каталоге)",
+  "quiz.copy": "Копировать",
+  "quiz.copy.success": "Копия создана как черновик — отредактируйте и опубликуйте её.",
   "quiz.take.exit": "Выйти из теста",
   "quiz.take.finish": "Завершить",
   "quiz.take.imageAlt": "Иллюстрация к вопросу",

@@ -129,3 +129,21 @@ test('a teacher sees own quizzes with status, code and Start live only when publ
   await userEvent.click(within(ready).getByRole('button', { name: /Start live/ }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/live/77/host'))
 })
+
+test('Copy makes a draft copy of a quiz and opens it in the builder', async () => {
+  signIn(teacher)
+  catalog([])
+  let copied = null
+  server.use(
+    http.get('/api/v1/quizzes/mine', () => HttpResponse.json([card({ id: 6, title: 'Ready quiz' })])),
+    http.post('/api/v1/quizzes/6/copy', () => {
+      copied = 6
+      return HttpResponse.json({ id: 12, joinCode: '333333', status: 'DRAFT' })
+    }),
+  )
+  const { router } = renderApp('/dashboard')
+  const ready = (await screen.findByText('Ready quiz')).closest('article')
+  await userEvent.click(within(ready).getByRole('button', { name: 'Copy' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/quizzes/12/edit'))
+  expect(copied).toBe(6)
+})

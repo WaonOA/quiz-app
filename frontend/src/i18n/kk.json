@@ -253,6 +253,8 @@
   "quiz.builder.uploadTooLarge": "Файл тым үлкен: әр сурет {0} МБ-тан аспауы керек. Өзгерістер сақталмады.",
   "quiz.builder.visibility": "Қолжетімділік",
   "quiz.builder.visibility.hint": "(каталогта көрінеді)",
+  "quiz.copy": "Көшіру",
+  "quiz.copy.success": "Көшірме жоба ретінде жасалды — өңдеп, жариялаңыз.",
   "quiz.take.exit": "Тесттен шығу",
   "quiz.take.finish": "Аяқтау",
   "quiz.take.imageAlt": "Сұраққа арналған сурет",

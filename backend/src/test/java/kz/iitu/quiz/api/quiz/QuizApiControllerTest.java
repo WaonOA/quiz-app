@@ -200,4 +200,49 @@ class QuizApiControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").isNotEmpty());
     }
+
+    @Test
+    void copyMakesADraftWithANewCodeAndItsOwnImages() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String body = mvc.perform(multipart("/api/v1/quizzes").file(quizPart(quizJson(categoryId(token), 2)))
+                        .file(new MockMultipartFile("image-0", "a.png", "image/png", ApiTestSupport.png()))
+                        .param("publish", "true").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(body, "$.id");
+        String code = JsonPath.read(body, "$.joinCode");
+        String original = mvc.perform(get("/api/v1/quizzes/" + id + "/edit").header("Authorization", token))
+                .andReturn().getResponse().getContentAsString();
+        String originalImage = JsonPath.read(original, "$.form.questions[0].imageUrl");
+
+        String copy = mvc.perform(post("/api/v1/quizzes/" + id + "/copy").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.joinCode").value(org.hamcrest.Matchers.not(code)))
+                .andReturn().getResponse().getContentAsString();
+        int copyId = JsonPath.read(copy, "$.id");
+        assertThat(copyId).isNotEqualTo(id);
+
+        mvc.perform(get("/api/v1/quizzes/" + copyId + "/edit").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.form.title").value("API quiz"))
+                .andExpect(jsonPath("$.form.questions.length()").value(2))
+                .andExpect(jsonPath("$.form.questions[1].text").value("Question 1"))
+                .andExpect(jsonPath("$.form.questions[0].options[0].text").value("A"))
+                .andExpect(jsonPath("$.form.questions[0].correctIndex").value(0))
+                .andExpect(jsonPath("$.form.questions[0].imageUrl", startsWith("/uploads/")))
+                .andExpect(jsonPath("$.form.questions[0].imageUrl").value(org.hamcrest.Matchers.not(originalImage)));
+    }
+
+    @Test
+    void onlyTheAuthorCanCopy() throws Exception {
+        Long quizId = (Long) createQuiz(true, 1)[1];
+        String other = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/copy").header("Authorization", other))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("error.quiz.notAuthor"));
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/copy").header("Authorization", student))
+                .andExpect(status().isForbidden());
+    }
 }

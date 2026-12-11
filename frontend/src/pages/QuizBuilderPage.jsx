@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api } from '../api/client'
 import { saveQuiz } from '../api/saveQuiz'
 import { QuestionEditor } from '../builder/QuestionEditor'
@@ -31,6 +31,7 @@ export function QuizBuilderPage() {
 
 function Builder({ quizId, quiz, initial }) {
   const { t, tp, has } = useI18n()
+  const notice = useLocation().state?.success
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [form, setForm] = useState(() => S.toDraft(initial))
@@ -97,6 +98,12 @@ function Builder({ quizId, quiz, initial }) {
           </button>
         )}
       </div>
+
+      {notice && (
+        <div className="alert alert-success" role="status">
+          {t(notice)}
+        </div>
+      )}
 
       {startLive.isError && (
         <div className="alert alert-error" role="alert">

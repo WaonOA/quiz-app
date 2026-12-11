@@ -87,17 +87,45 @@ public class FileStorageService {
         return URL_PREFIX + name;
     }
 
-    /** Deletes a previously stored file; URLs that don't point to our upload folder are ignored. */
-    public void delete(String url) {
+    /**
+     * Copies an uploaded image to a new name, so two quizzes never share (and delete) one file.
+     * Bundled pictures ({@code /images/...}) are shared as they are; a missing upload gives {@code null}.
+     */
+    public String copy(String url) {
+        Path source = storedFile(url);
+        if (source == null) {
+            return url;
+        }
+        if (!Files.exists(source)) {
+            return null;
+        }
+        String name = source.getFileName().toString();
+        String copy = UUID.randomUUID() + name.substring(name.lastIndexOf('.'));
+        try {
+            Files.copy(source, root.resolve(copy));
+        } catch (IOException e) {
+            throw new InvalidFileException("validation.image.saveFailed");
+        }
+        return URL_PREFIX + copy;
+    }
+
+    /** The file behind {@code /uploads/<name>}, or {@code null} for any other URL. */
+    private Path storedFile(String url) {
         if (url == null || !url.startsWith(URL_PREFIX)) {
-            return;
+            return null;
         }
         String name = url.substring(URL_PREFIX.length());
         if (!STORED_NAME.matcher(name).matches()) {
-            return;
+            return null;
         }
         Path file = root.resolve(name).normalize();
-        if (!file.startsWith(root)) {
+        return file.startsWith(root) ? file : null;
+    }
+
+    /** Deletes a previously stored file; URLs that don't point to our upload folder are ignored. */
+    public void delete(String url) {
+        Path file = storedFile(url);
+        if (file == null) {
             return;
         }
         try {

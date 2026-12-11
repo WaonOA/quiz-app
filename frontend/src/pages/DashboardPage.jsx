@@ -109,15 +109,20 @@ function MyQuizzes() {
     mutationFn: (quizId) => api(`/live?quizId=${quizId}`, { method: 'POST' }),
     onSuccess: (ref) => navigate(`/live/${ref.sessionId}/host`),
   })
+  const copy = useMutation({
+    mutationFn: (quizId) => api(`/quizzes/${quizId}/copy`, { method: 'POST' }),
+    onSuccess: (saved) => navigate(`/quizzes/${saved.id}/edit`, { state: { success: 'quiz.copy.success' } }),
+  })
+  const failed = startLive.error ?? copy.error
 
   return (
     <section className="section">
       <div className="section-title">
         <h2>{t('dashboard.myQuizzes')}</h2>
       </div>
-      {startLive.isError && (
+      {failed && (
         <div className="alert alert-error" role="alert">
-          {errorText(t, startLive.error)}
+          {errorText(t, failed)}
         </div>
       )}
       {mine.data && mine.data.length === 0 && (
@@ -153,6 +158,14 @@ function MyQuizzes() {
                     <Link className="btn btn-secondary btn-sm" to={`/statistics?quizId=${quiz.id}`}>
                       {t('nav.statistics')}
                     </Link>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={copy.isPending}
+                      onClick={() => copy.mutate(quiz.id)}
+                    >
+                      {t('quiz.copy')}
+                    </button>
                     {quiz.status === 'PUBLISHED' && (
                       <button
                         type="button"

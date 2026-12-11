@@ -253,6 +253,8 @@
   "quiz.builder.uploadTooLarge": "The upload is too large: each image may be up to {0} MB. Your changes were not saved.",
   "quiz.builder.visibility": "Visibility",
   "quiz.builder.visibility.hint": "(shown in the catalog)",
+  "quiz.copy": "Copy",
+  "quiz.copy.success": "The copy was created as a draft — edit and publish it.",
   "quiz.take.exit": "Exit quiz",
   "quiz.take.finish": "Finish",
   "quiz.take.imageAlt": "Question image",

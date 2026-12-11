@@ -155,6 +155,47 @@ public class QuizService {
         }
     }
 
+    /**
+     * Copies the author's quiz as a new draft with its own join code; uploaded images are copied too.
+     *
+     * @return id of the copy
+     */
+    @Transactional
+    public Long copyQuiz(Long quizId, Long userId) {
+        Quiz source = loadQuiz(quizId);
+        requireAuthor(source, userId);
+
+        Quiz copy = new Quiz();
+        copy.setAuthor(source.getAuthor());
+        copy.setJoinCode(joinCodeGenerator.generate());
+        copy.setTitle(source.getTitle());
+        copy.setDescription(source.getDescription());
+        copy.setCategory(source.getCategory());
+        copy.setPublicQuiz(source.isPublicQuiz());
+        copy.setStatus(QuizStatus.DRAFT);
+
+        List<String> storedNow = new ArrayList<>();
+        try {
+            for (Question question : questionRepository.findWithOptionsByQuizId(quizId)) {
+                Question q = new Question(question.getType(), question.getText(), question.getTimeLimitSeconds(),
+                        question.getOrderIndex());
+                String image = fileStorageService.copy(question.getImageUrl());
+                if (image != null && !image.equals(question.getImageUrl())) {
+                    storedNow.add(image);
+                }
+                q.setImageUrl(image);
+                for (AnswerOption option : question.getOptions()) {
+                    q.addOption(new AnswerOption(option.getText(), option.isCorrect(), option.getOrderIndex()));
+                }
+                copy.addQuestion(q);
+            }
+            return quizRepository.save(copy).getId();
+        } catch (RuntimeException e) {
+            storedNow.forEach(fileStorageService::delete);
+            throw e;
+        }
+    }
+
     /** True/False questions always get the fixed answers "True" / "False". */
     private void normalize(QuizForm form) {
         for (QuestionForm q : form.getQuestions()) {
