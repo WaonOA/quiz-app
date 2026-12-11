@@ -72,7 +72,7 @@ public class ApiSecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers("/uploads/**", "/images/demo/**", "/ws", "/ws/**", "/ws-api", "/error").permitAll()
+                        .requestMatchers("/uploads/**", "/images/demo/**", "/ws", "/error").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // teacher area
                         .requestMatchers("/api/v1/quizzes/mine", "/api/v1/quizzes/new-form", "/api/v1/quizzes/*/edit")

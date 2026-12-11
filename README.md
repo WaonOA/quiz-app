@@ -69,11 +69,11 @@ and served at `/uploads/**` to signed-in users only.
 ## Frontend (React)
 
 The new client lives in `frontend/` (Vite + React + TypeScript). It talks to the backend only through
-the JSON API `/api/v1` and the Live WebSocket `/ws-api`, the same way a future mobile app will.
+the JSON API `/api/v1` and the Live WebSocket `/ws`, the same way a future mobile app will.
 The old Thymeleaf pages on http://localhost:8080 keep working until they are removed.
 
 Needs Node.js 20+. The backend must be running on port 8080 (the dev server proxies `/api`, `/uploads`
-and `/ws-api` to it).
+and `/ws` to it).
 
 ```bash
 cd frontend
@@ -121,7 +121,7 @@ The backend also serves a JSON API under `/api/v1` for the upcoming React fronte
 - **Errors:** `{"status", "code", "args", "fieldErrors": [{"field", "code", "args"}]}`, where `code` is a key from
   `i18n/messages*.properties` that the client translates.
 - **Saving a quiz:** `multipart/form-data` with part `quiz` (JSON) and optional files `image-<question index>`.
-- **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws-api` with
+- **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws` with
   `Authorization: Bearer <accessToken>` in the CONNECT frame.
 - **Settings:** `JWT_SECRET` (at least 32 characters — set it outside development) and `CORS_ALLOWED_ORIGINS`
   (default `http://localhost:5173`, the Vite dev server).

@@ -8,8 +8,9 @@ import org.springframework.security.config.annotation.web.socket.EnableWebSocket
 import org.springframework.security.messaging.access.intercept.MessageMatcherDelegatingAuthorizationManager;
 
 /**
- * Authorizes STOMP frames. {@code @EnableWebSocketSecurity} also requires the CSRF token in the CONNECT
- * headers. Whether a user is the host or a participant of a specific session is checked in LiveSessionService.
+ * Authorizes STOMP frames by role (the user comes from the token checked on CONNECT, see ApiWebSocketConfig;
+ * its no-op csrfChannelInterceptor turns off the cookie-era CSRF check). Whether a user is the host or a
+ * participant of a specific session is checked in LiveSessionService.
  */
 @Configuration
 @EnableWebSocketSecurity

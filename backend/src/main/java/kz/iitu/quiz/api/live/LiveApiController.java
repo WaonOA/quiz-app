@@ -8,7 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * Creating and joining a Live session. The game itself runs over STOMP at {@code /ws-api}
+ * Creating and joining a Live session. The game itself runs over STOMP at {@code /ws}
  * (CONNECT with {@code Authorization: Bearer <access token>}); destinations are the same as for the pages.
  */
 @RestController

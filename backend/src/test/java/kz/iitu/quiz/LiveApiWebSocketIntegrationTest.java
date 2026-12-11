@@ -1,5 +1,9 @@
 package kz.iitu.quiz;
 
+import kz.iitu.quiz.entity.Attempt;
+import kz.iitu.quiz.repository.AttemptRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Live mode for API clients (web SPA, mobile): REST to create / join the session, then STOMP over a plain
- * WebSocket at /ws-api with the access token in the CONNECT frame — no cookies, no CSRF.
+ * WebSocket at /ws with the access token in the CONNECT frame — no cookies, no CSRF.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -35,6 +39,9 @@ class LiveApiWebSocketIntegrationTest {
 
     @LocalServerPort
     int port;
+
+    @Autowired
+    AttemptRepository attemptRepository;
 
     private final HttpClient http = HttpClient.newHttpClient();
     private final List<StompSession> sessions = new ArrayList<>();
@@ -97,8 +104,25 @@ class LiveApiWebSocketIntegrationTest {
         assertThat((List<?>) poll(reveal, "reveal").get("leaderboard")).hasSize(1);
         assertThat(poll(result, "result").get("answered")).isEqualTo(true);
 
+        long liveAttemptsBefore = liveAttempts().size();
         host.send("/app/live/" + sessionId + "/end", Map.of());
         assertThat((List<?>) poll(finished, "finished").get("leaderboard")).hasSize(1);
+        // Ending the session stores the student's game as a completed Live attempt with the one answer.
+        List<Attempt> live = liveAttempts();
+        assertThat(live).hasSize((int) liveAttemptsBefore + 1);
+        Attempt stored = live.get(live.size() - 1);
+        assertThat(stored.isCompleted()).isTrue();
+        assertThat(stored.getCorrectCount() + stored.getIncorrectCount()).isEqualTo(1);
+    }
+
+    @Test
+    void sockJsIsGone() throws Exception {
+        assertThat(send("GET", "/ws/info", null, null).statusCode()).isNotEqualTo(200);
+    }
+
+    private List<Attempt> liveAttempts() {
+        return attemptRepository.findAll().stream().filter(Attempt::isLive)
+                .sorted(java.util.Comparator.comparing(Attempt::getId)).toList();
     }
 
     @Test
@@ -157,7 +181,7 @@ class LiveApiWebSocketIntegrationTest {
         if (authorization != null) {
             connect.add("Authorization", authorization);
         }
-        StompSession session = client.connectAsync("ws://localhost:" + port + "/ws-api", new WebSocketHttpHeaders(),
+        StompSession session = client.connectAsync("ws://localhost:" + port + "/ws", new WebSocketHttpHeaders(),
                 connect, new StompSessionHandlerAdapter() {
                 }).get(TIMEOUT, TimeUnit.SECONDS);
         sessions.add(session);

@@ -17,7 +17,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info().title("!Quiz API").version("v1")
                         .description("REST API for the web and mobile clients. Errors: {status, code, args, fieldErrors}; "
-                                + "codes are message keys translated by the client. Live: STOMP at /ws-api with "
+                                + "codes are message keys translated by the client. Live: STOMP at /ws with "
                                 + "'Authorization: Bearer <token>' in the CONNECT frame."))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

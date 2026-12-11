@@ -1,4 +1,4 @@
-// Messages of the Live game over STOMP (/ws-api). Mirrors kz.iitu.quiz.dto.live.*.
+// Messages of the Live game over STOMP (/ws). Mirrors kz.iitu.quiz.dto.live.*.
 import type { QuestionType } from '../api/types'
 
 export interface Participant {

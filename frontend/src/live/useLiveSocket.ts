@@ -7,11 +7,11 @@ export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting'
 
 function brokerUrl(): string {
   const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws'
-  return `${scheme}://${window.location.host}/ws-api`
+  return `${scheme}://${window.location.host}/ws`
 }
 
 /**
- * STOMP over /ws-api with the access token in the CONNECT headers. Reconnects every 2 s; before each
+ * STOMP over /ws with the access token in the CONNECT headers. Reconnects every 2 s; before each
  * (re)connect it makes sure a token exists (refreshing it after a rejected CONNECT). `handlers` maps a
  * destination to a handler of its parsed JSON body; `onConnect` runs after every (re)connect.
  */

@@ -11,7 +11,8 @@ export default defineConfig({
     proxy: {
       '/api': backend,
       '/uploads': backend,
-      '/ws-api': { target: backend, ws: true },
+      '/images': backend,
+      '/ws': { target: backend, ws: true },
     },
   },
   test: {
