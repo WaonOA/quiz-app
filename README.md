@@ -23,10 +23,12 @@ in questions, timed attempts, statistics, and a real-time **Live** mode.
    export DB_PASSWORD=your_password        # bash
    ```
    In IntelliJ IDEA: Run → Edit Configurations → Environment variables → `DB_PASSWORD=...`.
-3. Start the app:
+3. Start the app (the Spring Boot project lives in `backend/`; it needs JDK 17):
    ```bash
+   cd backend
    ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
    ```
+   In IntelliJ IDEA open `backend/pom.xml` as a project (or add it as a Maven project).
 4. Open http://localhost:8080
 
 Hibernate creates the tables itself (`ddl-auto=update`). When the database is empty,
@@ -88,6 +90,7 @@ early (results so far are saved).
 ## Tests
 
 ```bash
+cd backend
 ./mvnw test
 ```
 
