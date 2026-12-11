@@ -6,5 +6,5 @@ export function categoryLabel(
   name: string | null | undefined,
 ): string {
   if (code && has(`category.${code}`)) return t(`category.${code}`)
-  return name ?? code ?? ''
+  return name && name.trim() ? name : t('common.noCategory')
 }

@@ -3,6 +3,8 @@ import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { QuizBuilderPage } from '../pages/QuizBuilderPage'
+import { QuizResultPage } from '../pages/QuizResultPage'
+import { QuizTakePage } from '../pages/QuizTakePage'
 import { ErrorPage } from '../pages/ErrorPage'
 import { Placeholder } from '../pages/Placeholder'
 import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards'
@@ -35,9 +37,9 @@ export const routes: RouteObject[] = [
           {
             element: <RequireRole role="STUDENT" />,
             children: [
-              { path: 'quizzes/:id/take', element: <Placeholder title="Take quiz" /> },
+              { path: 'quizzes/:id/take', element: <QuizTakePage /> },
               { path: 'attempts', element: <Placeholder title="My attempts" /> },
-              { path: 'attempts/:id', element: <Placeholder title="Result" /> },
+              { path: 'attempts/:id', element: <QuizResultPage /> },
               { path: 'live/:id/play', element: <Placeholder title="Live player" /> },
             ],
           },
