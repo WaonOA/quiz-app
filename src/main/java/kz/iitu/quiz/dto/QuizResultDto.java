@@ -1,0 +1,40 @@
+package kz.iitu.quiz.dto;
+
+import kz.iitu.quiz.entity.QuestionType;
+
+import java.util.List;
+
+public record QuizResultDto(Long attemptId,
+                            Long quizId,
+                            String quizTitle,
+                            String categoryCode,
+                            String categoryName,
+                            int scorePercent,
+                            int correctCount,
+                            int incorrectCount,
+                            long timeSpentSeconds,
+                            boolean live,
+                            List<Item> items) {
+
+    public String timeSpentLabel() {
+        return Durations.clock(timeSpentSeconds);
+    }
+
+    /** One reviewed question; answers are rendered as "B. Paris" (or a translated True / False). */
+    public record Item(int number,
+                       QuestionType type,
+                       String questionText,
+                       String imageUrl,
+                       List<OptionView> selectedAnswers,
+                       List<OptionView> correctAnswers,
+                       boolean correct) {
+
+        public boolean timedOut() {
+            return selectedAnswers.isEmpty();
+        }
+
+        public boolean multiple() {
+            return type == QuestionType.MULTIPLE_CHOICE;
+        }
+    }
+}

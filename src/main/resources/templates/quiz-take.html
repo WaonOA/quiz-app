@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${q.quizTitle})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('dashboard')}"></header>
+
+<main class="container container-narrow">
+    <div class="take-head">
+        <div>
+            <div class="muted" th:text="${q.quizTitle}">Quiz title</div>
+            <h2 th:text="#{quiz.take.questionOf(${q.number}, ${q.total})}">Question 1 of 5</h2>
+        </div>
+        <div class="timer" id="timer" th:attr="data-remaining=${q.remainingSeconds},aria-label=#{quiz.take.timeLeft}"
+             role="timer">
+            <span aria-hidden="true">⏱</span> <span id="timer-value">0:00</span>
+        </div>
+    </div>
+    <div class="progress" role="progressbar" th:attr="aria-valuenow=${q.progressPercent()},aria-label=#{quiz.take.progress}"
+         aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar" th:style="|width: ${q.progressPercent()}%|"></div>
+    </div>
+
+    <form id="answer-form" method="post" th:action="@{/quizzes/{id}/take(id=${q.quizId})}">
+        <input type="hidden" name="attemptId" th:value="${q.attemptId}">
+        <input type="hidden" name="questionId" th:value="${q.questionId}">
+
+        <section class="card">
+            <img class="question-image" th:if="${q.imageUrl != null}" th:src="@{${q.imageUrl}}"
+                 th:alt="#{quiz.take.imageAlt}">
+            <div class="question-text" id="question-text" th:text="${q.text}">Question text</div>
+            <p class="muted select-hint" th:if="${q.multiple()}" th:text="#{quiz.take.selectAll}">Select all that apply</p>
+            <div class="options" th:classappend="${q.trueFalse()} ? 'options-tf'"
+                 th:attr="role=${q.multiple()} ? 'group' : 'radiogroup'" aria-labelledby="question-text">
+                <label class="radio-option" th:classappend="${q.multiple()} ? 'checkbox-option'" th:each="o : ${q.options}">
+                    <input th:type="${q.multiple()} ? 'checkbox' : 'radio'" name="optionId" th:value="${o.id}">
+                    <span class="letter" th:unless="${q.trueFalse()}" th:text="${o.letter}">A</span>
+                    <span class="option-text" th:text="${@i18n.answerText(q.type, o)}">Answer</span>
+                </label>
+            </div>
+            <div class="answer-hint" id="answer-hint" aria-live="polite"></div>
+        </section>
+
+        <div class="take-actions">
+            <button type="button" class="btn btn-secondary" id="exit-btn" th:text="#{quiz.take.exit}">Exit quiz</button>
+            <span class="muted small keyboard-hint" th:text="#{quiz.take.keyboardHint}">Tip: press 1–6 or A–F</span>
+            <button type="submit" class="btn btn-primary" id="next-btn" disabled
+                    th:text="${q.last()} ? #{quiz.take.finish} : #{quiz.take.next}">Next</button>
+        </div>
+    </form>
+
+    <form id="exit-form" method="post" th:action="@{/attempts/{id}/exit(id=${q.attemptId})}"></form>
+</main>
+
+<script th:src="@{/js/timer.js}"></script>
+<script th:src="@{/js/quiz-taking.js}"></script>
+</body>
+</html>

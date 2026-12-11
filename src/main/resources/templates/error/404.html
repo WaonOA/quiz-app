@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{error.404.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('')}"></header>
+<main class="container error-page">
+    <div class="error-illustration" aria-hidden="true">🧭</div>
+    <div class="error-code" >404</div>
+    <h1 th:text="#{error.404.title}">Error</h1>
+    <p class="muted" th:text="${message != null and message != '' and message != 'No message available'} ? ${message} : #{error.404.text}">
+        Please try again later.</p>
+    <div class="row error-actions">
+        <a class="btn btn-primary" th:href="@{/dashboard}" th:text="#{common.backToDashboard}">Back to Dashboard</a>
+        <a class="btn btn-secondary" href="javascript:history.back()" th:text="#{error.goBack}">Go back</a>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${quizId == null} ? #{quiz.builder.create} : #{quiz.builder.edit})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('dashboard')}"></header>
+
+<main class="container container-narrow">
+    <div class="page-header">
+        <div>
+            <a class="small" th:href="@{/dashboard}" th:text="'← ' + #{common.backToDashboard}">Back to Dashboard</a>
+            <h1 th:text="${quizId == null} ? #{quiz.builder.create} : #{quiz.builder.edit}">Create quiz</h1>
+        </div>
+        <form th:if="${quiz != null and quiz.published()}" method="post"
+              th:action="@{/live/start/{id}(id=${quiz.id})}">
+            <button type="submit" class="btn btn-primary" th:text="'▶ ' + #{live.start}">Start live</button>
+        </form>
+    </div>
+
+    <div class="alert alert-success" role="status" th:if="${success}" th:text="${success}"></div>
+    <div class="alert alert-error" role="alert" th:if="${uploadError}" th:text="${uploadError}"></div>
+
+    <!-- The CSRF token is also passed in the URL: with multipart forms the body may not be parsed
+         when an upload is too large, and the request must still reach the error handler. -->
+    <form id="quiz-form" class="js-once" method="post" th:object="${quizForm}" novalidate enctype="multipart/form-data"
+          th:action="${quizId == null} ? @{/quizzes(_csrf=${_csrf.token})} : @{/quizzes/{id}(id=${quizId},_csrf=${_csrf.token})}">
+
+        <div class="alert alert-error" role="alert" th:if="${#fields.hasGlobalErrors()}">
+            <ul><li th:each="err : ${#fields.globalErrors()}" th:text="${err}"></li></ul>
+        </div>
+
+        <!-- join code -->
+        <section class="panel join-code-box" th:if="${quiz != null}" style="margin-bottom:16px">
+            <span class="muted" th:text="#{quiz.builder.joinCode}">Join code</span>
+            <span class="code-badge" th:text="${quiz.joinCode}">123456</span>
+            <span class="tag" th:classappend="${quiz.published()} ? '' : 'tag-draft'"
+                  th:text="#{${quiz.status.messageKey}}">Draft</span>
+            <span class="muted small" th:if="${quiz.published()}" th:text="#{quiz.builder.joinCode.published}">
+                Students can join with this code from their Dashboard.</span>
+            <span class="muted small" th:unless="${quiz.published()}" th:text="#{quiz.builder.joinCode.draft}">
+                Publish the quiz so students can join.</span>
+        </section>
+
+        <!-- details -->
+        <section class="card">
+            <h2 th:text="#{quiz.builder.details}">Quiz details</h2>
+            <div class="builder-details">
+                <div class="form-group full">
+                    <label for="title" th:text="#{quiz.builder.title}">Title</label>
+                    <input class="input" th:field="*{title}" th:errorclass="is-invalid" maxlength="150"
+                           th:placeholder="#{quiz.builder.title.placeholder}">
+                    <div class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+                </div>
+                <div class="form-group full">
+                    <label for="description" th:text="#{quiz.builder.description}">Description</label>
+                    <textarea class="textarea" th:field="*{description}" th:errorclass="is-invalid" maxlength="1000"
+                              th:placeholder="#{quiz.builder.description.placeholder}"></textarea>
+                    <div class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                </div>
+                <div class="form-group">
+                    <label for="categoryId" th:text="#{quiz.builder.category}">Category</label>
+                    <select class="select" th:field="*{categoryId}" th:errorclass="is-invalid">
+                        <option value="" th:text="#{quiz.builder.category.choose}">Choose a category</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}"
+                                th:text="${@i18n.category(c.code, c.name)}">Math</option>
+                    </select>
+                    <div class="field-error" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}"></div>
+                </div>
+                <div class="form-group">
+                    <span class="label" th:text="#{quiz.builder.visibility}">Visibility</span>
+                    <label class="toggle">
+                        <input type="checkbox" th:field="*{publicQuiz}">
+                        <span class="toggle-track"></span>
+                        <span><span th:text="#{quiz.visibility.public}">Public</span>
+                            <span class="muted small" th:text="#{quiz.builder.visibility.hint}">(shown in the catalog)</span></span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- questions -->
+        <div class="section-title section">
+            <h2 th:text="#{quiz.builder.questions}">Questions</h2>
+            <span class="muted small" id="question-count" aria-live="polite"></span>
+        </div>
+
+        <div id="questions">
+            <section class="card question-block" th:each="qf, qs : *{questions}"
+                     th:with="p=${'questions[' + qs.index + ']'}" th:attr="data-type=${qf.type}">
+                <input type="hidden" data-field="id" th:name="${p + '.id'}" th:value="${qf.id}">
+                <input type="hidden" data-field="imageUrl" th:name="${p + '.imageUrl'}" th:value="${qf.imageUrl}">
+                <input type="hidden" data-field="removeImage" th:name="${p + '.removeImage'}" value="false">
+
+                <div class="question-head">
+                    <h3><span th:text="#{quiz.builder.question}">Question</span>
+                        <span class="q-number" th:text="${qs.count}">1</span></h3>
+                    <div class="row">
+                        <select class="select select-sm js-type" data-field="type" th:name="${p + '.type'}"
+                                th:attr="aria-label=#{quiz.builder.questionType}">
+                            <option th:each="t : ${questionTypes}" th:value="${t}" th:text="#{${t.messageKey}}"
+                                    th:selected="${t == qf.type}">Single choice</option>
+                        </select>
+                        <button type="button" class="btn-danger-link js-remove-question"
+                                th:text="#{quiz.builder.removeQuestion}">Remove</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <textarea class="textarea" rows="2" data-field="text" maxlength="1000"
+                              th:placeholder="#{quiz.builder.questionText}" th:attr="aria-label=#{quiz.builder.questionText}"
+                              th:name="${p + '.text'}" th:text="${qf.text}"
+                              th:classappend="${#fields.hasErrors('__${p}__.text')} ? 'is-invalid'"></textarea>
+                    <div class="field-error" th:if="${#fields.hasErrors('__${p}__.text')}"
+                         th:errors="*{__${p}__.text}"></div>
+                </div>
+
+                <!-- image -->
+                <div class="image-field">
+                    <div class="image-preview js-image-preview" th:classappend="${qf.imageUrl == null} ? 'hidden'">
+                        <img th:src="${qf.imageUrl}" th:alt="#{quiz.builder.image.preview}">
+                    </div>
+                    <div class="row">
+                        <label class="btn btn-secondary btn-sm">
+                            <span th:text="#{quiz.builder.image}">Image (optional)</span>
+                            <input type="file" class="visually-hidden js-image-input" data-field="image"
+                                   th:name="${p + '.image'}" accept="image/png,image/jpeg,image/webp,image/gif">
+                        </label>
+                        <button type="button" class="btn-danger-link js-remove-image"
+                                th:classappend="${qf.imageUrl == null} ? 'hidden'" th:text="#{quiz.builder.image.remove}">
+                            Remove image</button>
+                        <span class="muted small" th:text="#{quiz.builder.image.hint(5)}">PNG, JPEG, WEBP or GIF, up to 5 MB</span>
+                    </div>
+                    <div class="field-error js-image-error"
+                         th:text="${#fields.hasErrors('__${p}__.image')} ? ${#strings.listJoin(#fields.errors('__${p}__.image'), ' ')} : ''"></div>
+                </div>
+
+                <span class="label"><span th:text="#{quiz.builder.answers}">Answers</span>
+                    <span class="muted small js-answers-hint"></span></span>
+                <div class="option-list js-options">
+                    <div class="option-edit js-option" th:each="opt, os : ${qf.options}"
+                         th:with="op=${p + '.options[' + os.index + ']'}">
+                        <input th:if="${qf.multiple}" type="checkbox" class="js-marker" value="true"
+                               th:name="${op + '.correct'}" th:checked="${opt.correct}">
+                        <input th:unless="${qf.multiple}" type="radio" class="js-marker" th:name="${p + '.correctIndex'}"
+                               th:value="${os.index}" th:checked="${qf.correctIndex != null and qf.correctIndex == os.index}">
+                        <span class="letter" th:text="${#strings.substring('ABCDEF', os.index, os.index + 1)}">A</span>
+                        <input type="hidden" class="js-option-id" th:name="${op + '.id'}" th:value="${opt.id}">
+                        <input class="input js-option-text" th:name="${op + '.text'}" maxlength="500"
+                               th:value="${qf.trueFalse} ? ${@i18n.trueFalse(os.index)} : ${opt.text}"
+                               th:readonly="${qf.trueFalse}" th:placeholder="#{quiz.builder.answer}">
+                        <button type="button" class="icon-btn js-remove-option"
+                                th:attr="aria-label=#{quiz.builder.removeAnswer}">×</button>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm js-add-option"
+                        th:text="'+ ' + #{quiz.builder.addAnswer}">+ option</button>
+                <div class="field-error" th:if="${#fields.hasErrors('__${p}__.correctIndex')}"
+                     th:errors="*{__${p}__.correctIndex}"></div>
+                <div class="field-error" th:if="${#fields.hasErrors('__${p}__.options')}"
+                     th:errors="*{__${p}__.options}"></div>
+
+                <div class="timer-input" style="margin-top:12px">
+                    <span class="muted small" th:text="#{quiz.builder.timeLimit}">Time limit</span>
+                    <input class="input" type="number" min="10" max="300" step="5" data-field="timeLimitSeconds"
+                           th:name="${p + '.timeLimitSeconds'}" th:value="${qf.timeLimitSeconds}"
+                           th:classappend="${#fields.hasErrors('__${p}__.timeLimitSeconds')} ? 'is-invalid'"
+                           th:attr="aria-label=#{quiz.builder.timeLimit.aria}">
+                    <span class="muted small" th:text="#{quiz.builder.seconds}">seconds</span>
+                </div>
+                <div class="field-error" th:if="${#fields.hasErrors('__${p}__.timeLimitSeconds')}"
+                     th:errors="*{__${p}__.timeLimitSeconds}"></div>
+            </section>
+        </div>
+
+        <div class="empty-state hidden" id="no-questions">
+            <p th:text="#{quiz.builder.noQuestions}">No questions yet. Add at least one to publish.</p>
+        </div>
+
+        <button type="button" class="btn btn-secondary" id="add-question" style="margin-top:16px"
+                th:text="'+ ' + #{quiz.builder.addQuestion}">+ Add question</button>
+
+        <div class="builder-actions">
+            <button type="submit" name="action" value="save" class="btn btn-secondary"
+                    th:text="#{quiz.builder.save}">Save</button>
+            <button type="submit" name="action" value="publish" class="btn btn-primary"
+                    th:text="#{quiz.builder.publish}">Publish</button>
+            <span class="spacer"></span>
+            <a class="btn btn-secondary" th:href="@{/dashboard}" th:text="#{common.cancel}">Cancel</a>
+        </div>
+    </form>
+</main>
+
+<!-- Blank question used by quiz-builder.js (names are filled in by reindex()). -->
+<template id="question-template">
+    <section class="card question-block" data-type="SINGLE_CHOICE">
+        <input type="hidden" data-field="id" value="">
+        <input type="hidden" data-field="imageUrl" value="">
+        <input type="hidden" data-field="removeImage" value="false">
+        <div class="question-head">
+            <h3><span th:text="#{quiz.builder.question}">Question</span> <span class="q-number"></span></h3>
+            <div class="row">
+                <select class="select select-sm js-type" data-field="type" th:attr="aria-label=#{quiz.builder.questionType}">
+                    <option th:each="t : ${questionTypes}" th:value="${t}" th:text="#{${t.messageKey}}">Single choice</option>
+                </select>
+                <button type="button" class="btn-danger-link js-remove-question"
+                        th:text="#{quiz.builder.removeQuestion}">Remove</button>
+            </div>
+        </div>
+        <div class="form-group">
+            <textarea class="textarea" rows="2" data-field="text" maxlength="1000"
+                      th:placeholder="#{quiz.builder.questionText}" th:attr="aria-label=#{quiz.builder.questionText}"></textarea>
+        </div>
+        <div class="image-field">
+            <div class="image-preview js-image-preview hidden"><img th:alt="#{quiz.builder.image.preview}"></div>
+            <div class="row">
+                <label class="btn btn-secondary btn-sm">
+                    <span th:text="#{quiz.builder.image}">Image (optional)</span>
+                    <input type="file" class="visually-hidden js-image-input" data-field="image"
+                           accept="image/png,image/jpeg,image/webp,image/gif">
+                </label>
+                <button type="button" class="btn-danger-link js-remove-image hidden"
+                        th:text="#{quiz.builder.image.remove}">Remove image</button>
+                <span class="muted small" th:text="#{quiz.builder.image.hint(5)}">PNG, JPEG, WEBP or GIF, up to 5 MB</span>
+            </div>
+            <div class="field-error js-image-error"></div>
+        </div>
+        <span class="label"><span th:text="#{quiz.builder.answers}">Answers</span>
+            <span class="muted small js-answers-hint"></span></span>
+        <div class="option-list js-options"></div>
+        <button type="button" class="btn btn-secondary btn-sm js-add-option"
+                th:text="'+ ' + #{quiz.builder.addAnswer}">+ option</button>
+        <div class="timer-input" style="margin-top:12px">
+            <span class="muted small" th:text="#{quiz.builder.timeLimit}">Time limit</span>
+            <input class="input" type="number" min="10" max="300" step="5" data-field="timeLimitSeconds"
+                   value="30" th:attr="aria-label=#{quiz.builder.timeLimit.aria}">
+            <span class="muted small" th:text="#{quiz.builder.seconds}">seconds</span>
+        </div>
+    </section>
+</template>
+
+<!-- One answer row; the correct-answer marker is created by quiz-builder.js for the question type. -->
+<template id="option-template">
+    <div class="option-edit js-option">
+        <span class="letter"></span>
+        <input type="hidden" class="js-option-id" value="">
+        <input class="input js-option-text" maxlength="500" th:placeholder="#{quiz.builder.answer}">
+        <button type="button" class="icon-btn js-remove-option" th:attr="aria-label=#{quiz.builder.removeAnswer}">×</button>
+    </div>
+</template>
+
+<script th:src="@{/js/quiz-builder.js}"></script>
+</body>
+</html>

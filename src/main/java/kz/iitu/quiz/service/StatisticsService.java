@@ -1,0 +1,102 @@
+package kz.iitu.quiz.service;
+
+import kz.iitu.quiz.dto.*;
+import kz.iitu.quiz.entity.Attempt;
+import kz.iitu.quiz.entity.QuestionType;
+import kz.iitu.quiz.exception.AccessDeniedException;
+import kz.iitu.quiz.exception.NotFoundException;
+import kz.iitu.quiz.repository.AttemptAnswerRepository;
+import kz.iitu.quiz.repository.AttemptRepository;
+import kz.iitu.quiz.repository.QuizRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class StatisticsService {
+
+    static final int HARDEST_LIMIT = 5;
+
+    /** Best score first; on equal score the faster attempt wins; then the earlier one. */
+    static final Comparator<Attempt> BEST_FIRST = Comparator
+            .comparing((Attempt a) -> a.getScorePercent() == null ? 0 : a.getScorePercent(), Comparator.reverseOrder())
+            .thenComparingLong(Attempt::getTimeSpentSeconds)
+            .thenComparing(Attempt::getFinishedAt, Comparator.nullsLast(Comparator.naturalOrder()));
+
+    private final QuizRepository quizRepository;
+    private final AttemptRepository attemptRepository;
+    private final AttemptAnswerRepository attemptAnswerRepository;
+    private final Clock clock;
+
+    public StatisticsDto getStatistics(Long teacherId, Long quizId, StatsPeriod period) {
+        List<QuizOptionDto> quizzes = quizRepository.findByAuthorIdOrderByUpdatedAtDesc(teacherId).stream()
+                .map(q -> new QuizOptionDto(q.getId(), q.getTitle()))
+                .toList();
+
+        if (quizId != null && quizzes.stream().noneMatch(q -> q.id().equals(quizId))) {
+            if (quizRepository.existsById(quizId)) {
+                throw new AccessDeniedException("error.stats.notAuthor");
+            }
+            throw new NotFoundException("error.quiz.notFound");
+        }
+        if (quizzes.isEmpty()) {
+            return new StatisticsDto(quizzes, null, period, 0, 0, 0, 0,
+                    List.of(0L, 0L, 0L, 0L, 0L), List.of(), List.of());
+        }
+        Long selected = quizId != null ? quizId : quizzes.get(0).id();
+        LocalDateTime from = period.from(LocalDateTime.now(clock));
+
+        Double avg = attemptRepository.averageScore(selected, from);
+        long started = attemptRepository.countStarted(selected, from);
+        long completed = attemptRepository.countCompleted(selected, from);
+        int completionRate = started == 0 ? 0 : (int) Math.round(completed * 100.0 / started);
+
+        return new StatisticsDto(quizzes, selected, period,
+                avg == null ? 0 : (int) Math.round(avg), started, completed, completionRate,
+                distribution(selected, from), hardestQuestions(selected, from),
+                buildLeaderboard(attemptRepository.findCompletedForQuiz(selected, from)));
+    }
+
+    private List<Long> distribution(Long quizId, LocalDateTime from) {
+        List<Object[]> rows = attemptRepository.scoreDistribution(quizId, from);
+        if (rows.isEmpty() || rows.get(0) == null) {
+            return List.of(0L, 0L, 0L, 0L, 0L);
+        }
+        return Arrays.stream(rows.get(0)).map(v -> v == null ? 0L : ((Number) v).longValue()).toList();
+    }
+
+    private List<HardestQuestionDto> hardestQuestions(Long quizId, LocalDateTime from) {
+        return attemptAnswerRepository.questionCorrectness(quizId, from).stream()
+                .limit(HARDEST_LIMIT)
+                .map(r -> {
+                    long correct = ((Number) r[3]).longValue();
+                    long total = ((Number) r[4]).longValue();
+                    int percent = total == 0 ? 0 : (int) Math.round(correct * 100.0 / total);
+                    return new HardestQuestionDto((Long) r[0], (String) r[1], (QuestionType) r[2], total, percent);
+                })
+                .toList();
+    }
+
+    /** Best completed attempt of each student, ranked by score (desc), then time spent (asc). */
+    public List<LeaderboardRowDto> buildLeaderboard(List<Attempt> completedAttempts) {
+        Map<Long, Attempt> bestByStudent = completedAttempts.stream()
+                .collect(Collectors.toMap(a -> a.getStudent().getId(), a -> a,
+                        (a, b) -> BEST_FIRST.compare(a, b) <= 0 ? a : b));
+        List<Attempt> ranked = bestByStudent.values().stream().sorted(BEST_FIRST).toList();
+
+        List<LeaderboardRowDto> rows = new ArrayList<>();
+        for (int i = 0; i < ranked.size(); i++) {
+            Attempt a = ranked.get(i);
+            rows.add(new LeaderboardRowDto(i + 1, a.getStudent().getId(), a.getStudent().getFullName(),
+                    a.getScorePercent() == null ? 0 : a.getScorePercent(), a.getTimeSpentSeconds()));
+        }
+        return rows;
+    }
+}

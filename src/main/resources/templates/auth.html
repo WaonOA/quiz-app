@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${mode == 'register'} ? #{auth.register} : #{auth.login})}"></head>
+<body>
+<div class="auth-page">
+    <section class="auth-intro">
+        <a class="logo" th:href="@{/login}"><span>!</span>Quiz</a>
+        <h1 th:text="#{auth.intro.title}">Quiz workspace</h1>
+        <p th:text="#{auth.intro.text}">Teachers create and publish quizzes in minutes.</p>
+        <ul class="auth-points">
+            <li th:text="#{auth.intro.point1}">Timed questions with instant results</li>
+            <li th:text="#{auth.intro.point2}">Join any quiz with a 6-digit code</li>
+            <li th:text="#{auth.intro.point3}">Live games with a leaderboard</li>
+            <li th:text="#{auth.intro.point4}">Statistics for teachers</li>
+        </ul>
+    </section>
+
+    <main class="auth-main">
+        <div class="auth-lang"><div th:replace="~{fragments/layout :: langSwitch}"></div></div>
+        <div class="card auth-card">
+            <div class="segmented" role="tablist">
+                <a th:href="@{/login}" th:classappend="${mode == 'login'} ? 'active'" role="tab"
+                   th:text="#{auth.login}">Login</a>
+                <a th:href="@{/register}" th:classappend="${mode == 'register'} ? 'active'" role="tab"
+                   th:text="#{auth.register}">Register</a>
+            </div>
+
+            <!-- LOGIN -->
+            <form th:if="${mode == 'login'}" th:action="@{/login}" method="post" novalidate class="js-once">
+                <div class="alert alert-error" role="alert" th:if="${param.error}" th:text="#{auth.login.error}">
+                    Invalid email or password.</div>
+                <div class="alert alert-success" role="status" th:if="${param.logout}" th:text="#{auth.logout.success}">
+                    You have been logged out.</div>
+                <div class="form-group">
+                    <label for="login-email" th:text="#{auth.email}">Email</label>
+                    <input id="login-email" class="input" type="email" name="email" autocomplete="username"
+                           th:placeholder="#{auth.email.placeholder}" required autofocus>
+                </div>
+                <div class="form-group">
+                    <label for="login-password" th:text="#{auth.password}">Password</label>
+                    <input id="login-password" class="input" type="password" name="password"
+                           autocomplete="current-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" th:text="#{auth.login.submit}">Login</button>
+                <p class="muted small auth-switch">
+                    <span th:text="#{auth.login.noAccount}">No account yet?</span>
+                    <a th:href="@{/register}" th:text="#{auth.register}">Register</a>
+                </p>
+            </form>
+
+            <!-- REGISTER -->
+            <form th:if="${mode == 'register'}" th:action="@{/register}" th:object="${registerForm}"
+                  method="post" novalidate class="js-once">
+                <div class="alert alert-error" role="alert" th:if="${#fields.hasGlobalErrors()}">
+                    <div th:each="err : ${#fields.globalErrors()}" th:text="${err}"></div>
+                </div>
+                <div class="form-group">
+                    <label for="fullName" th:text="#{auth.fullName}">Full name</label>
+                    <input class="input" th:field="*{fullName}" th:errorclass="is-invalid"
+                           autocomplete="name" th:placeholder="#{auth.fullName.placeholder}" maxlength="120">
+                    <div class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+                </div>
+                <div class="form-group">
+                    <label for="email" th:text="#{auth.email}">Email</label>
+                    <input class="input" type="email" th:field="*{email}" th:errorclass="is-invalid"
+                           autocomplete="email" th:placeholder="#{auth.email.placeholder}" maxlength="160">
+                    <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                </div>
+                <div class="form-group">
+                    <label for="password" th:text="#{auth.password}">Password</label>
+                    <input class="input" type="password" th:field="*{password}" th:errorclass="is-invalid"
+                           autocomplete="new-password" th:placeholder="#{auth.password.placeholder}">
+                    <div class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                </div>
+                <div class="form-group">
+                    <span class="label" th:text="#{auth.role}">I am a</span>
+                    <div class="segmented">
+                        <input type="radio" id="role-teacher" th:field="*{role}" value="TEACHER">
+                        <label for="role-teacher" th:text="#{enum.role.TEACHER}">Teacher</label>
+                        <input type="radio" id="role-student" th:field="*{role}" value="STUDENT">
+                        <label for="role-student" th:text="#{enum.role.STUDENT}">Student</label>
+                    </div>
+                    <div class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" th:text="#{auth.register.submit}">Register</button>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>
