@@ -2,7 +2,9 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { MyAttemptsPage } from '../pages/MyAttemptsPage'
 import { QuizBuilderPage } from '../pages/QuizBuilderPage'
+import { StatisticsPage } from '../pages/StatisticsPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
 import { QuizTakePage } from '../pages/QuizTakePage'
 import { ErrorPage } from '../pages/ErrorPage'
@@ -30,7 +32,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'quizzes/new', element: <QuizBuilderPage /> },
               { path: 'quizzes/:id/edit', element: <QuizBuilderPage /> },
-              { path: 'statistics', element: <Placeholder title="Statistics" /> },
+              { path: 'statistics', element: <StatisticsPage /> },
               { path: 'live/:id/host', element: <Placeholder title="Live host" /> },
             ],
           },
@@ -38,7 +40,7 @@ export const routes: RouteObject[] = [
             element: <RequireRole role="STUDENT" />,
             children: [
               { path: 'quizzes/:id/take', element: <QuizTakePage /> },
-              { path: 'attempts', element: <Placeholder title="My attempts" /> },
+              { path: 'attempts', element: <MyAttemptsPage /> },
               { path: 'attempts/:id', element: <QuizResultPage /> },
               { path: 'live/:id/play', element: <Placeholder title="Live player" /> },
             ],
