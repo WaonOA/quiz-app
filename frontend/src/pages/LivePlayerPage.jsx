@@ -14,7 +14,7 @@ import { ErrorPage } from './ErrorPage'
 export function LivePlayerPage() {
   const { id } = useParams()
   const info = useQuery({ queryKey: ['live', id, 'player'], queryFn: () => api(`/live/${id}/player`) })
-  if (info.error instanceof ApiError) return <ErrorPage status={info.error.status === 403 ? 403 : 404} />
+  if (info.error instanceof ApiError) return <ErrorPage status={info.error.status} code={info.error.body?.code} />
   if (!info.data) return null
   return <PlayerGame info={info.data} />
 }

@@ -9,7 +9,7 @@ function brokerUrl() {
 }
 
 /**
- * STOMP over /ws with the access token in the CONNECT headers. Reconnects every 2 s; before each
+ * STOMP over /ws with the access token in the CONNECT headers and 10 s heartbeats. Reconnects every 2 s; before each
  * (re)connect it makes sure a token exists (refreshing it after a rejected CONNECT). `handlers` maps a
  * destination to a handler of its parsed JSON body; `onConnect` runs after every (re)connect.
  */
@@ -35,8 +35,9 @@ export function useLiveSocket(handlers, onConnect) {
     const client = new Client({
       brokerURL: brokerUrl(),
       reconnectDelay: 2000,
-      heartbeatIncoming: 0,
-      heartbeatOutgoing: 0,
+      // Heartbeats every 10 s: a connection that died silently is noticed and reconnected.
+      heartbeatIncoming: 10000,
+      heartbeatOutgoing: 10000,
       debug: () => {},
     })
     client.beforeConnect = async () => {

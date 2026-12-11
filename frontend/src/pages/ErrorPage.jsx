@@ -1,19 +1,24 @@
 import { Link, useNavigate } from 'react-router'
 import { useI18n } from '../i18n/I18nProvider'
 
-/** 403 / 404 / 500 page in the style of the site's error.html. */
-export function ErrorPage({ status }) {
-  const { t } = useI18n()
+/**
+ * 403 / 404 / 500 page in the style of the site's error.html. With `code` (a translated API error code,
+ * e.g. live.error.ended) it explains that specific problem instead of the generic text.
+ */
+export function ErrorPage({ status, code }) {
+  const { t, has } = useI18n()
   const navigate = useNavigate()
-  const key = status === 500 ? 'error.generic' : `error.${status}`
+  const known = status === 403 || status === 404
+  const key = known ? `error.${status}` : 'error.generic'
+  const explained = code && has(code)
   return (
     <main className="container error-page">
       <div className="error-illustration" aria-hidden="true">
         ⚠️
       </div>
-      <div className="error-code">{status}</div>
+      {!explained && <div className="error-code">{status}</div>}
       <h1>{t(`${key}.title`)}</h1>
-      <p className="muted">{t(`${key}.text`)}</p>
+      <p className="muted">{explained ? t(code) : t(`${key}.text`)}</p>
       <div className="row error-actions">
         <Link className="btn btn-primary" to="/dashboard">
           {t('common.backToDashboard')}

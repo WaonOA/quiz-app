@@ -145,6 +145,32 @@ class LiveApiWebSocketIntegrationTest {
         assertThat(send("POST", "/api/v1/live?quizId=1", login("student1@quiz.kz"), null).statusCode()).isEqualTo(403);
     }
 
+    /** Heartbeats let both sides notice a connection that died silently (Wi-Fi gone, laptop asleep). */
+    @Test
+    void theServerAgreesToHeartbeats() throws Exception {
+        WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+        client.setMessageConverter(new JacksonJsonMessageConverter());
+        StompHeaders connect = new StompHeaders();
+        connect.add("Authorization", login("student1@quiz.kz"));
+        connect.setHeartbeat(new long[]{10000, 10000});
+        org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler beats =
+                new org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler();
+        beats.initialize();
+        client.setTaskScheduler(beats);
+        java.util.concurrent.CompletableFuture<long[]> agreed = new java.util.concurrent.CompletableFuture<>();
+        StompSession session = client.connectAsync("ws://localhost:" + port + "/ws", new WebSocketHttpHeaders(),
+                connect, new StompSessionHandlerAdapter() {
+                    @Override
+                    public void afterConnected(StompSession s, StompHeaders connected) {
+                        agreed.complete(connected.getHeartbeat());
+                    }
+                }).get(TIMEOUT, TimeUnit.SECONDS);
+        sessions.add(session);
+        long[] heartbeat = agreed.get(TIMEOUT, TimeUnit.SECONDS);
+        assertThat(heartbeat[0]).as("server sends heartbeats").isPositive();
+        assertThat(heartbeat[1]).as("server expects heartbeats").isPositive();
+    }
+
     @Test
     void connectWithoutTokenIsRejected() {
         assertThatThrownBy(() -> connect(null)).isInstanceOf(Exception.class);
