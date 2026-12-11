@@ -1,5 +1,6 @@
 package kz.iitu.quiz.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import kz.iitu.quiz.entity.QuestionType;
@@ -40,7 +41,8 @@ public class QuestionForm {
     @Size(min = MIN_OPTIONS, max = MAX_OPTIONS, message = "{validation.options.size}")
     private List<AnswerOptionForm> options = new ArrayList<>();
 
-    /** Newly uploaded picture (optional). */
+    /** Newly uploaded picture (optional). The API sends it as a separate multipart part, never in JSON. */
+    @JsonIgnore
     private MultipartFile image;
 
     /** Current picture, only echoed back to re-render the form; the server trusts the database value. */

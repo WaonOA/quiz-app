@@ -1,6 +1,7 @@
 package kz.iitu.quiz.api.error;
 
 import jakarta.validation.ConstraintViolation;
+import kz.iitu.quiz.config.UploadSizeLimitFilter;
 import kz.iitu.quiz.exception.AccessDeniedException;
 import kz.iitu.quiz.exception.FormValidationException;
 import kz.iitu.quiz.exception.InvalidCredentialsException;
@@ -87,6 +88,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<ApiError> conflict(IllegalStateException ex) {
+        if (UploadSizeLimitFilter.isSizeLimit(ex)) {
+            return uploadTooLarge();
+        }
         if (!(ex instanceof MessageCode)) {
             log.error("Unexpected state", ex);
         }
@@ -101,6 +105,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> unexpected(Exception ex) {
+        if (UploadSizeLimitFilter.isSizeLimit(ex)) {
+            return uploadTooLarge(); // Tomcat reports multipart limits with its own exception types
+        }
         log.error("Unexpected API error", ex);
         return ResponseEntity.internalServerError()
                 .body(ApiError.of(HttpStatus.INTERNAL_SERVER_ERROR, "error.generic.text"));

@@ -1,0 +1,192 @@
+package kz.iitu.quiz.api.quiz;
+
+import com.jayway.jsonpath.JsonPath;
+import kz.iitu.quiz.repository.QuizRepository;
+import kz.iitu.quiz.support.ApiTestSupport;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class QuizApiControllerTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired QuizRepository quizRepository;
+
+    Integer categoryId(String token) throws Exception {
+        String body = mvc.perform(get("/api/v1/categories").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").isNumber())
+                .andExpect(jsonPath("$[0].code").exists())
+                .andExpect(jsonPath("$[0].name").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(body, "$[0].id");
+    }
+
+    static String quizJson(int categoryId, int questions) {
+        StringBuilder q = new StringBuilder();
+        for (int i = 0; i < questions; i++) {
+            if (i > 0) q.append(',');
+            q.append("{\"type\":\"SINGLE_CHOICE\",\"text\":\"Question ").append(i)
+                    .append("\",\"timeLimitSeconds\":30,\"correctIndex\":0,\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}]}");
+        }
+        return "{\"title\":\"API quiz\",\"description\":\"d\",\"categoryId\":" + categoryId
+                + ",\"publicQuiz\":true,\"questions\":[" + q + "]}";
+    }
+
+    static MockMultipartFile quizPart(String json) {
+        return new MockMultipartFile("quiz", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes());
+    }
+
+    /** Saves a quiz as a fresh teacher; returns [token, quizId]. */
+    Object[] createQuiz(boolean publish, int questions) throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String body = mvc.perform(multipart("/api/v1/quizzes").file(quizPart(quizJson(categoryId(token), questions)))
+                        .param("publish", String.valueOf(publish)).header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joinCode").value(org.hamcrest.Matchers.matchesPattern("\\d{6}")))
+                .andExpect(jsonPath("$.status").value(publish ? "PUBLISHED" : "DRAFT"))
+                .andReturn().getResponse().getContentAsString();
+        return new Object[]{token, ((Number) JsonPath.read(body, "$.id")).longValue(), JsonPath.read(body, "$.joinCode")};
+    }
+
+    @Test
+    void catalogReturnsOnlyPublishedPublic() throws Exception {
+        Long draftId = (Long) createQuiz(false, 1)[1];
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+
+        String body = mvc.perform(get("/api/v1/quizzes").header("Authorization", student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+        List<Integer> ids = JsonPath.read(body, "$[*].id");
+        List<String> statuses = JsonPath.read(body, "$[*].status");
+
+        assertThat(ids).doesNotContain(draftId.intValue());
+        assertThat(statuses).containsOnly("PUBLISHED");
+    }
+
+    @Test
+    void mineListsTeachersOwnQuizzes() throws Exception {
+        Object[] created = createQuiz(false, 1);
+
+        mvc.perform(get("/api/v1/quizzes/mine").header("Authorization", (String) created[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(((Long) created[1]).intValue()));
+    }
+
+    @Test
+    void studentCannotCreateQuiz() throws Exception {
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+
+        mvc.perform(multipart("/api/v1/quizzes").file(quizPart(quizJson(1, 1))).header("Authorization", student))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("error.403.text"));
+        mvc.perform(get("/api/v1/quizzes/mine").header("Authorization", student))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void teacherCannotEditForeignQuiz() throws Exception {
+        Long quizId = (Long) createQuiz(false, 1)[1];
+        String other = ApiTestSupport.registerBearer(mvc, "TEACHER");
+
+        mvc.perform(get("/api/v1/quizzes/" + quizId + "/edit").header("Authorization", other))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("error.quiz.notAuthor"));
+        mvc.perform(multipart(HttpMethod.PUT, "/api/v1/quizzes/" + quizId).file(quizPart(quizJson(1, 1)))
+                        .header("Authorization", other))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("error.quiz.notAuthor"));
+    }
+
+    @Test
+    void saveWithImageStoresItAndEditReturnsForm() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String body = mvc.perform(multipart("/api/v1/quizzes").file(quizPart(quizJson(categoryId(token), 1)))
+                        .file(new MockMultipartFile("image-0", "a.png", "image/png", ApiTestSupport.png()))
+                        .header("Authorization", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(body, "$.id");
+
+        mvc.perform(get("/api/v1/quizzes/" + id + "/edit").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quiz.id").value(id))
+                .andExpect(jsonPath("$.form.title").value("API quiz"))
+                .andExpect(jsonPath("$.form.questions[0].imageUrl", startsWith("/uploads/")))
+                .andExpect(jsonPath("$.form.questions[0].options[0].text").value("A"));
+    }
+
+    @Test
+    void updateKeepsIdAndPublishes() throws Exception {
+        Object[] created = createQuiz(false, 1);
+        String token = (String) created[0];
+        Long id = (Long) created[1];
+
+        mvc.perform(multipart(HttpMethod.PUT, "/api/v1/quizzes/" + id).file(quizPart(quizJson(categoryId(token), 2)))
+                        .param("publish", "true").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id.intValue()))
+                .andExpect(jsonPath("$.status").value("PUBLISHED"));
+    }
+
+    @Test
+    void publishWithoutQuestionsFails() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+
+        mvc.perform(multipart("/api/v1/quizzes").file(quizPart(quizJson(categoryId(token), 0)))
+                        .param("publish", "true").header("Authorization", token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("validation.form.fixFields"))
+                .andExpect(jsonPath("$.fieldErrors").isNotEmpty());
+    }
+
+    @Test
+    void invalidFormReturnsFieldErrors() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+
+        mvc.perform(multipart("/api/v1/quizzes").file(quizPart("{\"title\":\"\",\"questions\":[]}"))
+                        .header("Authorization", token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[*].field", org.hamcrest.Matchers.hasItem("title")));
+    }
+
+    @Test
+    void newFormHasDefaults() throws Exception {
+        mvc.perform(get("/api/v1/quizzes/new-form").header("Authorization", ApiTestSupport.registerBearer(mvc, "TEACHER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.publicQuiz").value(true));
+    }
+
+    @Test
+    void joinByCode() throws Exception {
+        Object[] created = createQuiz(true, 1);
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+
+        mvc.perform(post("/api/v1/quizzes/join").header("Authorization", student)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"" + created[2] + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quizId").value(((Long) created[1]).intValue()));
+        mvc.perform(post("/api/v1/quizzes/join").header("Authorization", student)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"000000\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").isNotEmpty());
+    }
+}

@@ -30,7 +30,9 @@ public class UploadSizeLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String contentType = request.getContentType();
-        return !"POST".equalsIgnoreCase(request.getMethod())
+        // The REST API answers oversized uploads itself (ApiExceptionHandler, JSON 413).
+        return request.getRequestURI().startsWith(request.getContextPath() + "/api/")
+                || !"POST".equalsIgnoreCase(request.getMethod())
                 || contentType == null
                 || !contentType.toLowerCase(Locale.ROOT).startsWith("multipart/");
     }
@@ -57,7 +59,7 @@ public class UploadSizeLimitFilter extends OncePerRequestFilter {
         return quizId == null ? "/quizzes/new" : "/quizzes/" + quizId + "/edit";
     }
 
-    static boolean isSizeLimit(Throwable e) {
+    public static boolean isSizeLimit(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
             String name = t.getClass().getSimpleName();
             if (name.contains("SizeLimitExceeded") || name.contains("SizeException")

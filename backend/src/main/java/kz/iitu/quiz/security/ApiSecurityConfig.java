@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -41,6 +42,13 @@ public class ApiSecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        // teacher area
+                        .requestMatchers("/api/v1/quizzes/mine", "/api/v1/quizzes/new-form", "/api/v1/quizzes/*/edit")
+                        .hasRole("TEACHER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/quizzes").hasRole("TEACHER")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/quizzes/*").hasRole("TEACHER")
+                        // student area
+                        .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/join").hasRole("STUDENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtUserConverter))
