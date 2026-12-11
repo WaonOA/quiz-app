@@ -1,0 +1,65 @@
+package kz.iitu.quiz.security;
+
+import jakarta.servlet.http.HttpServletResponse;
+import kz.iitu.quiz.api.error.ApiError;
+import kz.iitu.quiz.repository.UserRepository;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+
+/**
+ * Security for the REST API: stateless, bearer JWT, no CSRF (no cookies), errors as {@link ApiError} JSON.
+ * Runs before the page chain in SecurityConfig, which keeps form login for the Thymeleaf site.
+ */
+@Configuration
+@EnableConfigurationProperties(JwtProperties.class)
+public class ApiSecurityConfig {
+
+    @Bean
+    public JwtDecoder jwtDecoder(JwtService jwtService) {
+        return jwtService.decoder();
+    }
+
+    @Bean
+    @Order(1)
+    public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, UserRepository userRepository,
+                                                      JsonMapper jsonMapper) throws Exception {
+        JwtUserConverter jwtUserConverter = new JwtUserConverter(userRepository);
+        http
+                .securityMatcher("/api/**")
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2ResourceServer(rs -> rs
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtUserConverter))
+                        .authenticationEntryPoint((req, res, ex) ->
+                                write(res, jsonMapper, ApiError.of(HttpStatus.UNAUTHORIZED, InvalidTokenException.CODE)))
+                        .accessDeniedHandler((req, res, ex) ->
+                                write(res, jsonMapper, ApiError.of(HttpStatus.FORBIDDEN, "error.403.text"))))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((req, res, ex) ->
+                                write(res, jsonMapper, ApiError.of(HttpStatus.UNAUTHORIZED, InvalidTokenException.CODE)))
+                        .accessDeniedHandler((req, res, ex) ->
+                                write(res, jsonMapper, ApiError.of(HttpStatus.FORBIDDEN, "error.403.text"))));
+        return http.build();
+    }
+
+    static void write(HttpServletResponse response, JsonMapper jsonMapper, ApiError error) throws IOException {
+        response.setStatus(error.status());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        jsonMapper.writeValue(response.getOutputStream(), error);
+    }
+}

@@ -5,6 +5,7 @@ import kz.iitu.quiz.service.UserService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -37,7 +38,9 @@ public class SecurityConfig {
         return new LanguageAwareLoginSuccessHandler(localeResolver, userService);
     }
 
+    /** Pages (Thymeleaf, form login). The REST API has its own chain with @Order(1) in ApiSecurityConfig. */
     @Bean
+    @Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    SecurityContextRepository securityContextRepository,
                                                    AuthenticationSuccessHandler loginSuccessHandler) throws Exception {

@@ -6,6 +6,7 @@ import kz.iitu.quiz.exception.FormValidationException;
 import kz.iitu.quiz.exception.InvalidFileException;
 import kz.iitu.quiz.exception.MessageCode;
 import kz.iitu.quiz.exception.NotFoundException;
+import kz.iitu.quiz.security.InvalidTokenException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +37,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler({NotFoundException.class, NoResourceFoundException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiError> notFound(Exception ex) {
         return respond(HttpStatus.NOT_FOUND, ex, "error.404.text");
+    }
+
+    @ExceptionHandler(InvalidTokenException.class)
+    public ResponseEntity<ApiError> invalidToken(InvalidTokenException ex) {
+        return respond(HttpStatus.UNAUTHORIZED, ex, InvalidTokenException.CODE);
     }
 
     @ExceptionHandler({AccessDeniedException.class, org.springframework.security.access.AccessDeniedException.class})
