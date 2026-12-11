@@ -42,6 +42,20 @@ in questions, timed attempts, statistics, and a real-time **Live** mode.
 Hibernate creates the tables itself (`ddl-auto=update`). When the database is empty,
 `DataInitializer` adds demo data.
 
+### Running everything with Docker
+
+`docker-compose.yml` starts PostgreSQL, the backend jar and the built frontend behind nginx:
+
+```bash
+cp .env.example .env          # then put a long random JWT_SECRET into .env
+docker compose up --build
+```
+
+Open http://localhost:8081. nginx serves the React app and forwards `/api`, `/ws`, `/uploads`,
+`/images` and Swagger to the backend, so the browser sees one origin. The database and uploaded
+images live in the `db-data` and `uploads` volumes. Without Docker, `cd backend && ./mvnw package`
+builds `target/quiz-*.jar` (`java -jar` it) and `cd frontend && npm run build` builds `dist/`.
+
 ### Demo accounts (password `password123`)
 
 | Role    | Email              |
@@ -57,8 +71,10 @@ The teacher also owns a **Live demo** quiz (5 questions of all types, one with a
 
 | Property | Default | Meaning |
 |---|---|---|
-| `DB_PASSWORD` (env) | `postgres` | password of the `postgres` user |
-| `app.upload-dir` | `uploads` | folder for question images (relative to the working directory; git-ignored) |
+| `DB_URL` (env) | `jdbc:postgresql://localhost:5432/quizdb` | database address |
+| `DB_USERNAME` (env) | `postgres` | database user |
+| `DB_PASSWORD` (env) | `postgres` | password of that user |
+| `UPLOAD_DIR` (env, `app.upload-dir`) | `uploads` | folder for question images (relative to the working directory; git-ignored) |
 | `spring.servlet.multipart.max-file-size` | `5MB` | limit per image |
 | `spring.servlet.multipart.max-request-size` | `30MB` | limit for the whole quiz form |
 | `server.tomcat.max-swallow-size` | `40MB` | lets the API answer oversized uploads with a JSON error instead of a dropped connection |

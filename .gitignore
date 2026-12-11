@@ -35,3 +35,6 @@ build/
 ### Uploaded question images ###
 uploads/
 .superpowers/
+
+### Local secrets ###
+.env
