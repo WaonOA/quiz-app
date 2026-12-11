@@ -79,6 +79,8 @@ public class QuizService {
         form.setDescription(quiz.getDescription());
         form.setCategoryId(quiz.getCategory() == null ? null : quiz.getCategory().getId());
         form.setPublicQuiz(quiz.isPublicQuiz());
+        form.setShuffleQuestions(quiz.isShuffleQuestions());
+        form.setMaxAttempts(quiz.getMaxAttempts());
         for (Question question : questionRepository.findWithOptionsByQuizId(quizId)) {
             QuestionForm qf = new QuestionForm();
             qf.setId(question.getId());
@@ -146,6 +148,8 @@ public class QuizService {
         quiz.setDescription(form.getDescription() == null ? null : form.getDescription().trim());
         quiz.setCategory(category);
         quiz.setPublicQuiz(form.isPublicQuiz());
+        quiz.setShuffleQuestions(form.isShuffleQuestions());
+        quiz.setMaxAttempts(form.getMaxAttempts());
         quiz.setStatus(publish ? QuizStatus.PUBLISHED : QuizStatus.DRAFT);
 
         List<String> storedNow = new ArrayList<>();
@@ -175,6 +179,8 @@ public class QuizService {
         copy.setDescription(source.getDescription());
         copy.setCategory(source.getCategory());
         copy.setPublicQuiz(source.isPublicQuiz());
+        copy.setShuffleQuestions(source.isShuffleQuestions());
+        copy.setMaxAttempts(source.getMaxAttempts());
         copy.setStatus(QuizStatus.DRAFT);
 
         List<String> storedNow = new ArrayList<>();

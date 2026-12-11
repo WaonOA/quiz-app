@@ -192,6 +192,34 @@ function Builder({ quizId, quiz, initial }) {
                   </label>
                   <p className="muted small toggle-hint">{t('quiz.builder.visibility.hint')}</p>
                 </div>
+                <div className="form-group">
+                  <span className="label">{t('quiz.builder.order')}</span>
+                  <label className="toggle">
+                    <input
+                      type="checkbox"
+                      checked={!!form.shuffleQuestions}
+                      onChange={(e) => set({ shuffleQuestions: e.target.checked })}
+                    />
+                    <span className="toggle-track" />
+                    <span>{t('quiz.builder.shuffle')}</span>
+                  </label>
+                  <p className="muted small toggle-hint">{t('quiz.builder.shuffle.hint')}</p>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="maxAttempts">{t('quiz.builder.maxAttempts')}</label>
+                  <input
+                    id="maxAttempts"
+                    type="number"
+                    min={1}
+                    max={100}
+                    className={field('maxAttempts') ? 'input is-invalid' : 'input'}
+                    placeholder={t('quiz.builder.maxAttempts.unlimited')}
+                    value={form.maxAttempts ?? ''}
+                    onChange={(e) => set({ maxAttempts: e.target.value === '' ? null : parseInt(e.target.value, 10) })}
+                  />
+                  <FieldError error={field('maxAttempts')} />
+                  <p className="muted small">{t('quiz.builder.maxAttempts.hint')}</p>
+                </div>
               </div>
             </section>
           </aside>

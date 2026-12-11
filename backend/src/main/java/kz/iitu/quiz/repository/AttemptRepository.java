@@ -18,6 +18,8 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
     boolean existsByQuizId(Long quizId);
 
+    long countByQuizIdAndStudentIdAndLiveFalse(Long quizId, Long studentId);
+
     @EntityGraph(attributePaths = {"quiz", "quiz.category", "student"})
     @Query("select a from Attempt a where a.id = :id")
     Optional<Attempt> findWithDetailsById(@Param("id") Long id);

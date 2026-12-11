@@ -1,6 +1,8 @@
 package kz.iitu.quiz.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -23,6 +25,14 @@ public class QuizForm {
     private Long categoryId;
 
     private boolean publicQuiz = true;
+
+    /** Each attempt gets its own order of questions and answers. */
+    private boolean shuffleQuestions;
+
+    /** Attempts one student may start; empty means no limit. */
+    @Min(value = 1, message = "{validation.maxAttempts.range}")
+    @Max(value = 100, message = "{validation.maxAttempts.range}")
+    private Integer maxAttempts;
 
     @Valid
     private List<QuestionForm> questions = new ArrayList<>();

@@ -246,3 +246,22 @@ test('removing an answer drops its error instead of moving it under the next ans
   expect(within(blocks()[1]).queryByText('Enter the answer text.')).not.toBeInTheDocument()
   expect(within(blocks()[1]).getAllByPlaceholderText('Answer')[0]).not.toHaveClass('is-invalid')
 })
+
+test('shuffling and an attempt limit are sent with the quiz', async () => {
+  newQuiz()
+  let quiz = null
+  server.use(
+    http.post('/api/v1/quizzes', async ({ request }) => {
+      quiz = JSON.parse(await (await request.formData()).get('quiz').text())
+      return HttpResponse.json({ id: 11, joinCode: '555555', status: 'DRAFT' })
+    }),
+  )
+  renderApp('/quizzes/new')
+  await fillValidQuiz()
+  await userEvent.click(screen.getByLabelText('Shuffle questions and answers'))
+  await userEvent.type(screen.getByLabelText('Attempts per student'), '3')
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(quiz).not.toBeNull())
+  expect(quiz.shuffleQuestions).toBe(true)
+  expect(quiz.maxAttempts).toBe(3)
+})

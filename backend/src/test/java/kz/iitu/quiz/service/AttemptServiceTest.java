@@ -173,4 +173,64 @@ class AttemptServiceTest {
         assertThatThrownBy(() -> service.take(10L, 5L, null)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.take(10L, 5L, "000000")).isInstanceOf(AccessDeniedException.class);
     }
+
+    @Test
+    void attemptLimitStopsANewAttempt() {
+        quiz.setMaxAttempts(2);
+        when(quizRepository.findById(10L)).thenReturn(Optional.of(quiz));
+        when(attemptRepository.findFirstByQuizIdAndStudentIdAndFinishedAtIsNullOrderByStartedAtDesc(10L, 5L))
+                .thenReturn(Optional.empty());
+        when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(q1, q2));
+        when(attemptRepository.countByQuizIdAndStudentIdAndLiveFalse(10L, 5L)).thenReturn(2L);
+
+        assertThatThrownBy(() -> service.take(10L, 5L, null))
+                .isInstanceOf(kz.iitu.quiz.exception.ConflictException.class)
+                .hasMessage("error.quiz.noAttemptsLeft");
+        verify(attemptRepository, never()).save(any());
+    }
+
+    @Test
+    void attemptLimitStillLetsTheStudentFinishAnUnfinishedAttempt() {
+        quiz.setMaxAttempts(1);
+        when(quizRepository.findById(10L)).thenReturn(Optional.of(quiz));
+        when(attemptRepository.findFirstByQuizIdAndStudentIdAndFinishedAtIsNullOrderByStartedAtDesc(10L, 5L))
+                .thenReturn(Optional.of(attempt));
+        when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(q1, q2));
+        when(attemptAnswerRepository.findAnsweredQuestionIds(1L)).thenReturn(List.of());
+
+        assertThat(service.take(10L, 5L, null).question().questionId()).isEqualTo(100L);
+        verify(attemptRepository, never()).countByQuizIdAndStudentIdAndLiveFalse(any(), any());
+    }
+
+    @Test
+    void shuffledOrderIsStableForOneAttemptAndDiffersBetweenAttempts() {
+        quiz.setShuffleQuestions(true);
+        List<Question> questions = List.of(q1, q2, question(300L, 2, 30), question(400L, 3, 30), question(500L, 4, 30));
+
+        assertThat(AttemptService.questionOrder(quiz, questions, 7L))
+                .isEqualTo(AttemptService.questionOrder(quiz, questions, 7L))
+                .containsExactlyInAnyOrderElementsOf(questions);
+        Set<List<Question>> orders = new java.util.HashSet<>();
+        for (long seed = 1; seed <= 20; seed++) {
+            orders.add(AttemptService.questionOrder(quiz, questions, seed));
+        }
+        assertThat(orders).hasSizeGreaterThan(1);
+
+        quiz.setShuffleQuestions(false);
+        assertThat(AttemptService.questionOrder(quiz, questions, 7L)).containsExactlyElementsOf(questions);
+    }
+
+    @Test
+    void shuffledAnswersAreRelabelledInTheOrderTheyAreShown() {
+        quiz.setShuffleQuestions(true);
+        when(quizRepository.findById(10L)).thenReturn(Optional.of(quiz));
+        when(attemptRepository.findFirstByQuizIdAndStudentIdAndFinishedAtIsNullOrderByStartedAtDesc(10L, 5L))
+                .thenReturn(Optional.of(attempt));
+        when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(q1, q2));
+        when(attemptAnswerRepository.findAnsweredQuestionIds(1L)).thenReturn(List.of());
+
+        var shown = service.take(10L, 5L, null).question();
+        assertThat(shown.questionId()).isEqualTo(AttemptService.questionOrder(quiz, List.of(q1, q2), 1L).get(0).getId());
+        assertThat(shown.options()).extracting(kz.iitu.quiz.dto.OptionView::letter).containsExactly("A", "B", "C", "D");
+    }
 }

@@ -62,9 +62,13 @@ public class AttemptService {
             if (questions.isEmpty()) {
                 throw new ConflictException("error.quiz.noQuestions");
             }
+            Integer max = quiz.getMaxAttempts();
+            if (max != null && attemptRepository.countByQuizIdAndStudentIdAndLiveFalse(quizId, studentId) >= max) {
+                throw new ConflictException("error.quiz.noAttemptsLeft", max);
+            }
             attempt = attemptRepository.save(new Attempt(quiz, userRepository.getReferenceById(studentId), now()));
         }
-        return nextState(attempt, quiz, questions);
+        return nextState(attempt, quiz, questionOrder(quiz, questions, attempt.getId()));
     }
 
     /** Records the answer to the current question (or an empty answer if the time ran out). */
@@ -78,7 +82,8 @@ public class AttemptService {
             return new SubmitResult(attempt.getId(), quizId, true);
         }
 
-        List<Question> questions = questionRepository.findWithOptionsByQuizId(quizId);
+        List<Question> questions = questionOrder(attempt.getQuiz(),
+                questionRepository.findWithOptionsByQuizId(quizId), attempt.getId());
         Set<Long> answered = new HashSet<>(attemptAnswerRepository.findAnsweredQuestionIds(attempt.getId()));
         Question current = firstUnanswered(questions, answered);
 
@@ -128,9 +133,7 @@ public class AttemptService {
 
         long elapsed = Duration.between(attempt.getCurrentQuestionStartedAt(), now()).toSeconds();
         long remaining = Math.max(0, current.getTimeLimitSeconds() - elapsed);
-        List<OptionView> options = current.getOptions().stream()
-                .map(o -> new OptionView(o.getId(), o.getLetter(), o.getText()))
-                .toList();
+        List<OptionView> options = optionsAsShown(quiz, current, attempt.getId());
         return TakeState.question(new TakeQuestionDto(attempt.getId(), quiz.getId(), quiz.getTitle(),
                 current.getId(), answered.size() + 1, questions.size(), current.getType(), current.getText(),
                 current.getImageUrl(), options, current.getTimeLimitSeconds(), remaining));
@@ -165,6 +168,36 @@ public class AttemptService {
     private boolean isExpired(Attempt attempt, Question question) {
         long elapsed = Duration.between(attempt.getCurrentQuestionStartedAt(), now()).toSeconds();
         return elapsed > question.getTimeLimitSeconds() + GRACE_SECONDS;
+    }
+
+    /**
+     * The order this attempt goes through the questions: the authored one, or (for a quiz with shuffling)
+     * a random order seeded by the attempt id, so it stays the same across requests and reloads.
+     */
+    static List<Question> questionOrder(Quiz quiz, List<Question> questions, long attemptId) {
+        if (!quiz.isShuffleQuestions()) {
+            return questions;
+        }
+        List<Question> shuffled = new ArrayList<>(questions);
+        Collections.shuffle(shuffled, new Random(attemptId));
+        return shuffled;
+    }
+
+    /** The answers as this attempt shows them; shuffled ones are relabelled A, B, C… in their new order. */
+    private static List<OptionView> optionsAsShown(Quiz quiz, Question question, long attemptId) {
+        if (!quiz.isShuffleQuestions() || question.getType() == QuestionType.TRUE_FALSE) {
+            return question.getOptions().stream()
+                    .map(o -> new OptionView(o.getId(), o.getLetter(), o.getText()))
+                    .toList();
+        }
+        List<AnswerOption> shuffled = new ArrayList<>(question.getOptions());
+        Collections.shuffle(shuffled, new Random(attemptId * 31 + question.getId()));
+        List<OptionView> options = new ArrayList<>();
+        for (int i = 0; i < shuffled.size(); i++) {
+            AnswerOption o = shuffled.get(i);
+            options.add(new OptionView(o.getId(), String.valueOf((char) ('A' + i)), o.getText()));
+        }
+        return options;
     }
 
     private static Question firstUnanswered(List<Question> questions, Set<Long> answered) {

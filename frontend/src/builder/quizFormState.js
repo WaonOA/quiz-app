@@ -11,7 +11,15 @@ const key = () => nextKey++
 const blankOption = () => ({ id: null, text: '', correct: false })
 
 export function emptyForm() {
-  return { title: '', description: '', categoryId: null, publicQuiz: true, questions: [] }
+  return {
+    title: '',
+    description: '',
+    categoryId: null,
+    publicQuiz: true,
+    shuffleQuestions: false,
+    maxAttempts: null,
+    questions: [],
+  }
 }
 
 /** Form from the server → draft (keys added, markers made consistent). */

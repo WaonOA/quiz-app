@@ -282,4 +282,48 @@ class QuizApiControllerTest {
                 .andExpect(status().isForbidden());
         assertThat(quizRepository.findById(quizId)).isPresent();
     }
+
+    @Test
+    void shuffleAndTheAttemptLimitAreSavedAndValidated() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String json = quizJson(categoryId(token), 1).replace("\"publicQuiz\":true",
+                "\"publicQuiz\":true,\"shuffleQuestions\":true,\"maxAttempts\":2");
+        String body = mvc.perform(multipart("/api/v1/quizzes").file(quizPart(json))
+                        .param("publish", "true").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        int id = JsonPath.read(body, "$.id");
+        mvc.perform(get("/api/v1/quizzes/" + id + "/edit").header("Authorization", token))
+                .andExpect(jsonPath("$.form.shuffleQuestions").value(true))
+                .andExpect(jsonPath("$.form.maxAttempts").value(2));
+
+        String tooMany = quizJson(categoryId(token), 1).replace("\"publicQuiz\":true",
+                "\"publicQuiz\":true,\"maxAttempts\":0");
+        mvc.perform(multipart("/api/v1/quizzes").file(quizPart(tooMany)).param("publish", "true")
+                        .header("Authorization", token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("maxAttempts"))
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("validation.maxAttempts.range"));
+    }
+
+    @Test
+    void aStudentWhoUsedAllAttemptsGetsAClearRefusal() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String json = quizJson(categoryId(token), 1).replace("\"publicQuiz\":true",
+                "\"publicQuiz\":true,\"maxAttempts\":1");
+        int id = JsonPath.read(mvc.perform(multipart("/api/v1/quizzes").file(quizPart(json))
+                        .param("publish", "true").header("Authorization", token))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        String student = ApiTestSupport.registerBearer(mvc, "STUDENT");
+        String take = mvc.perform(get("/api/v1/quizzes/" + id + "/take").header("Authorization", student))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int attemptId = JsonPath.read(take, "$.question.attemptId");
+        mvc.perform(post("/api/v1/attempts/" + attemptId + "/exit").header("Authorization", student))
+                .andExpect(status().is2xxSuccessful());
+
+        mvc.perform(get("/api/v1/quizzes/" + id + "/take").header("Authorization", student))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.quiz.noAttemptsLeft"))
+                .andExpect(jsonPath("$.args[0]").value(1));
+    }
 }

@@ -45,6 +45,14 @@ public class Quiz {
     @Column(name = "is_public", nullable = false)
     private boolean publicQuiz = true;
 
+    /** Each attempt gets its own order of questions and answers (Live games keep the authored order). */
+    @Column(name = "shuffle_questions", nullable = false, columnDefinition = "boolean default false")
+    private boolean shuffleQuestions;
+
+    /** How many attempts one student may start; null means no limit. Live games do not count. */
+    @Column(name = "max_attempts")
+    private Integer maxAttempts;
+
     @Column(nullable = false, unique = true, length = 6)
     private String joinCode;
 
