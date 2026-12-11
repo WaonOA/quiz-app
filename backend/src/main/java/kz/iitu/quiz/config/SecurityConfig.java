@@ -47,6 +47,8 @@ public class SecurityConfig {
         http
                 .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
                 .authorizeHttpRequests(auth -> auth
+                        // API WebSocket: authenticated by the token in the STOMP CONNECT frame (ApiWebSocketConfig)
+                        .requestMatchers("/ws-api", "/ws-api/**").permitAll()
                         .requestMatchers("/register", "/login", "/error", "/error/**",
                                 "/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         // teacher area
