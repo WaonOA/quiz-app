@@ -6,7 +6,7 @@ A web platform for schools and universities: **teachers** create and publish qui
 Two parts:
 - `backend/` — Java 17, Spring Boot 4 (Web MVC, Data JPA, Security with JWT, Validation, WebSocket/STOMP),
   PostgreSQL. Only a JSON API (`/api/v1`) and the Live WebSocket (`/ws`) — no HTML pages.
-- `frontend/` — Vite + React + TypeScript. The web client; a future mobile app can use the same API.
+- `frontend/` — Vite + React (JavaScript). The web client; a future mobile app can use the same API.
 
 Features: quizzes with three question types (single choice, multiple choice, true/false), optional images
 in questions, timed attempts, statistics, and a real-time **Live** mode.
@@ -82,7 +82,7 @@ and served at `/uploads/**` without a token (an `<img>` can't send one; the name
 cd frontend
 npm run dev        # http://localhost:5173, backend must run on 8080
 npm run test       # unit and page tests (Vitest, API mocked with MSW)
-npm run build      # type check + production build into frontend/dist
+npm run build      # production build into frontend/dist
 ```
 
 Translations (ru/kk/en) live only in `frontend/src/i18n/*.json`; edit them there. The backend sends message

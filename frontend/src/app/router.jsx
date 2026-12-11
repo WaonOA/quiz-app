@@ -1,0 +1,58 @@
+import { createBrowserRouter, Navigate } from 'react-router'
+import { Layout } from '../layout/Layout'
+import { AuthPage } from '../pages/AuthPage'
+import { DashboardPage } from '../pages/DashboardPage'
+import { LiveHostPage } from '../pages/LiveHostPage'
+import { LivePlayerPage } from '../pages/LivePlayerPage'
+import { MyAttemptsPage } from '../pages/MyAttemptsPage'
+import { QuizBuilderPage } from '../pages/QuizBuilderPage'
+import { StatisticsPage } from '../pages/StatisticsPage'
+import { QuizResultPage } from '../pages/QuizResultPage'
+import { QuizTakePage } from '../pages/QuizTakePage'
+import { ErrorPage } from '../pages/ErrorPage'
+import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards'
+
+export const routes = [
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: 'login', element: <AuthPage mode="login" /> },
+      { path: 'register', element: <AuthPage mode="register" /> },
+    ],
+  },
+  {
+    element: <Layout />,
+    children: [
+      { index: true, element: <Navigate to="/dashboard" replace /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: 'dashboard', element: <DashboardPage /> },
+          {
+            element: <RequireRole role="TEACHER" />,
+            children: [
+              { path: 'quizzes/new', element: <QuizBuilderPage /> },
+              { path: 'quizzes/:id/edit', element: <QuizBuilderPage /> },
+              { path: 'statistics', element: <StatisticsPage /> },
+              { path: 'live/:id/host', element: <LiveHostPage /> },
+            ],
+          },
+          {
+            element: <RequireRole role="STUDENT" />,
+            children: [
+              { path: 'quizzes/:id/take', element: <QuizTakePage /> },
+              { path: 'attempts', element: <MyAttemptsPage /> },
+              { path: 'attempts/:id', element: <QuizResultPage /> },
+              { path: 'live/:id/play', element: <LivePlayerPage /> },
+            ],
+          },
+          { path: '*', element: <ErrorPage status={404} /> },
+        ],
+      },
+    ],
+  },
+]
+
+export function createAppRouter() {
+  return createBrowserRouter(routes)
+}

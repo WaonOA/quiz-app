@@ -1,0 +1,100 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { api, refresh } from '../api/client'
+import { isLang } from '../i18n/i18n'
+import { useI18n } from '../i18n/I18nProvider'
+import { clearTokens, getRefresh, onLogout, setTokens } from './tokens'
+
+const AuthContext = createContext(null)
+
+export function AuthProvider({ children }) {
+  const { lang, setLang } = useI18n()
+  const queryClient = useQueryClient()
+  const [user, setUser] = useState(null)
+  const [ready, setReady] = useState(false)
+
+  const signedIn = useCallback(
+    (data) => {
+      setTokens(data.accessToken, data.refreshToken)
+      queryClient.clear() // nothing cached for the previous user may show up
+      setUser(data.user)
+      if (isLang(data.user.language)) setLang(data.user.language)
+    },
+    [setLang, queryClient],
+  )
+
+  useEffect(
+    () =>
+      onLogout(() => {
+        queryClient.clear()
+        setUser(null)
+      }),
+    [queryClient],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      if (getRefresh() && (await refresh())) {
+        try {
+          const me = await api('/me')
+          if (!cancelled) {
+            setUser(me)
+            if (isLang(me.language)) setLang(me.language)
+          }
+        } catch {
+          /* session lost: stay signed out */
+        }
+      }
+      if (!cancelled) setReady(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [setLang])
+
+  const login = useCallback(
+    async (email, password) => {
+      signedIn(await api('/auth/login', { method: 'POST', json: { email, password, language: lang } }))
+    },
+    [lang, signedIn],
+  )
+
+  const register = useCallback(
+    async (form) => {
+      signedIn(await api('/auth/register', { method: 'POST', json: { ...form, language: lang } }))
+    },
+    [lang, signedIn],
+  )
+
+  const logout = useCallback(async () => {
+    const token = getRefresh()
+    try {
+      if (token) await api('/auth/logout', { method: 'POST', json: { refreshToken: token } })
+    } finally {
+      clearTokens()
+      queryClient.clear()
+      setUser(null)
+    }
+  }, [queryClient])
+
+  const updateLanguage = useCallback(
+    async (next) => {
+      setLang(next)
+      if (user) setUser(await api('/me', { method: 'PATCH', json: { language: next } }))
+    },
+    [setLang, user],
+  )
+
+  const value = useMemo(
+    () => ({ user, ready, login, register, logout, updateLanguage }),
+    [user, ready, login, register, logout, updateLanguage],
+  )
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const value = useContext(AuthContext)
+  if (!value) throw new Error('useAuth must be used inside <AuthProvider>')
+  return value
+}

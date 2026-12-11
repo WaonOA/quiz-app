@@ -1,18 +1,18 @@
 # !Quiz — React client
 
-Vite + React + TypeScript client for the !Quiz backend. How to run it: see the root `README.md`.
+Vite + React (JavaScript) client for the !Quiz backend. How to run it: see the root `README.md`.
 
 ## Layout of `src/`
 
 ```
-app/         router.tsx — all routes; role guards wrap teacher-only and student-only pages
-api/         client.ts — fetch wrapper: access token in memory, refresh token in localStorage,
+app/         router.jsx — all routes; role guards wrap teacher-only and student-only pages
+api/         client.js — fetch wrapper: access token in memory, refresh token in localStorage,
              one shared refresh on 401, errors as ApiError {status, body: {code, args, fieldErrors}}
-             saveQuiz.ts — multipart save of a quiz with its images; types.ts — DTOs of /api/v1
-auth/        AuthProvider (current user, login, register, logout, language), tokens.ts
+             saveQuiz.js — multipart save of a quiz with its images
+auth/        AuthProvider (current user, login, register, logout, language), tokens.js
 i18n/        ru.json, kk.json, en.json — the only copy of the texts; edit them here
-             (dictionaries.test.ts checks keys, placeholders, plurals and that every used key exists),
-             i18n.ts — t(key, ...args) with {0} placeholders and plural keys .one/.few/.many
+             (dictionaries.test.js checks keys, placeholders, plurals and that every used key exists),
+             i18n.js — t(key, ...args) with {0} placeholders and plural keys .one/.few/.many
 layout/      Navbar, language switch, page layout
 routes/      RequireAuth, RequireRole, GuestOnly
 pages/       one file per screen (Auth, Dashboard, QuizBuilder, QuizTake, QuizResult, MyAttempts,
