@@ -53,3 +53,13 @@ test('each cell has its own label', () => {
   render(<Harness onChange={() => {}} />)
   expect(screen.getByLabelText('Digit 6')).toBeInTheDocument()
 })
+
+test('digits typed faster than the parent re-renders are all kept', () => {
+  const onChange = vi.fn()
+  // The parent has not re-rendered yet: value stays '' while keys arrive.
+  render(<CodeInput value="" onChange={onChange} cellLabel={(i) => `Digit ${i}`} />)
+  fireEvent.change(screen.getByLabelText('Digit 1'), { target: { value: '8' } })
+  fireEvent.change(screen.getByLabelText('Digit 2'), { target: { value: '3' } })
+  fireEvent.change(screen.getByLabelText('Digit 3'), { target: { value: '1' } })
+  expect(onChange).toHaveBeenLastCalledWith('831')
+})
