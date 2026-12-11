@@ -1,0 +1,7 @@
+/* Additions for the React app; the site's own rules stay in style.css. */
+button.lang-option {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
