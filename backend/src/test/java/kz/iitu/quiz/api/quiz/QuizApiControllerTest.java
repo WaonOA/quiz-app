@@ -169,6 +169,17 @@ class QuizApiControllerTest {
     }
 
     @Test
+    void validationErrorsAreKeysWithArgsNotTexts() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+
+        mvc.perform(multipart("/api/v1/quizzes").file(quizPart("{\"title\":\"" + "x".repeat(151) + "\",\"questions\":[]}"))
+                        .header("Authorization", token))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'title')].code").value(org.hamcrest.Matchers.hasItem("validation.title.tooLong")))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'title')].args[1]").value(org.hamcrest.Matchers.hasItem(150)));
+    }
+
+    @Test
     void newFormHasDefaults() throws Exception {
         mvc.perform(get("/api/v1/quizzes/new-form").header("Authorization", ApiTestSupport.registerBearer(mvc, "TEACHER")))
                 .andExpect(status().isOk())

@@ -8,8 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
-    "i18n": "node scripts/convert-messages.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@stomp/stompjs": "^7.5.0",
