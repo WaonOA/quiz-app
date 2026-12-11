@@ -193,3 +193,28 @@ test('a refused Start live shows its translated error in the builder', async () 
   await userEvent.click(await screen.findByRole('button', { name: /Start live/ }))
   expect(await screen.findByRole('alert')).toHaveTextContent('This live session has already ended.')
 })
+
+test('coming back to the tab does not reload the quiz over unsaved edits', async () => {
+  const { focusManager } = await import('@tanstack/react-query')
+  signIn(teacher)
+  let loads = 0
+  server.use(
+    http.get('/api/v1/categories', () => HttpResponse.json([{ id: 3, code: 'math', name: 'Math' }])),
+    http.get('/api/v1/quizzes/7/edit', () => {
+      loads++
+      if (loads > 1) return HttpResponse.json({ status: 404, code: 'error.quiz.notFound', args: [], fieldErrors: [] }, { status: 404 })
+      return HttpResponse.json({
+        quiz: { id: 7, title: 'Mine', status: 'DRAFT', publicQuiz: true, joinCode: '616161' },
+        form: { title: 'Mine', description: '', categoryId: 3, publicQuiz: true, questions: [blankQuestion()] },
+      })
+    }),
+  )
+  renderApp('/quizzes/7/edit')
+  await userEvent.type(await screen.findByLabelText('Title'), ' edited')
+  focusManager.setFocused(false)
+  focusManager.setFocused(true)
+  await new Promise((r) => setTimeout(r, 100))
+  expect(screen.getByLabelText('Title')).toHaveValue('Mine edited')
+  expect(loads).toBe(1)
+  focusManager.setFocused(undefined)
+})

@@ -20,6 +20,10 @@ export function QuizBuilderPage() {
     queryFn: async () =>
       quizId ? await api(`/quizzes/${quizId}/edit`) : { quiz: null, form: await api('/quizzes/new-form') },
     gcTime: 0,
+    // The form is loaded once: a refetch (tab focus, reconnect) must never replace unsaved edits.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 
   if (loaded.error instanceof ApiError && (loaded.error.status === 403 || loaded.error.status === 404)) {
