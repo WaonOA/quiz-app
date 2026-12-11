@@ -3,6 +3,7 @@ package kz.iitu.quiz.api.error;
 import jakarta.validation.ConstraintViolation;
 import kz.iitu.quiz.exception.AccessDeniedException;
 import kz.iitu.quiz.exception.FormValidationException;
+import kz.iitu.quiz.exception.InvalidCredentialsException;
 import kz.iitu.quiz.exception.InvalidFileException;
 import kz.iitu.quiz.exception.MessageCode;
 import kz.iitu.quiz.exception.NotFoundException;
@@ -37,6 +38,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler({NotFoundException.class, NoResourceFoundException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiError> notFound(Exception ex) {
         return respond(HttpStatus.NOT_FOUND, ex, "error.404.text");
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiError> invalidCredentials(InvalidCredentialsException ex) {
+        return respond(HttpStatus.UNAUTHORIZED, ex, InvalidCredentialsException.CODE);
     }
 
     @ExceptionHandler(InvalidTokenException.class)
