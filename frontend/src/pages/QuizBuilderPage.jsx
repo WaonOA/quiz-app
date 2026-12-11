@@ -223,7 +223,15 @@ function Builder({ quizId, quiz, initial }) {
                       setErrors((e) => ({ ...e, fields: {} }))
                     },
                     addOption: () => setForm((f) => S.addOption(f, i)),
-                    removeOption: (j) => setForm((f) => S.removeOption(f, i, j)),
+                    removeOption: (j) => {
+                      setForm((f) => S.removeOption(f, i, j))
+                      // Answer errors of this question point at indexes that just shifted.
+                      const prefix = `questions[${i}].options[`
+                      setErrors((e) => ({
+                        ...e,
+                        fields: Object.fromEntries(Object.entries(e.fields).filter(([k]) => !k.startsWith(prefix))),
+                      }))
+                    },
                     setCorrect: (j) => setForm((f) => S.setCorrect(f, i, j)),
                     setOptionText: (j, text) => setForm((f) => S.setOptionText(f, i, j, text)),
                   }}

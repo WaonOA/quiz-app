@@ -222,3 +222,27 @@ test('coming back to the tab does not reload the quiz over unsaved edits', async
   expect(loads).toBe(1)
   focusManager.setFocused(undefined)
 })
+
+test('removing an answer drops its error instead of moving it under the next answer', async () => {
+  newQuiz()
+  server.use(
+    http.post('/api/v1/quizzes', () =>
+      HttpResponse.json(
+        {
+          status: 400,
+          code: 'validation.form.fixFields',
+          args: [],
+          fieldErrors: [{ field: 'questions[1].options[0].text', code: 'validation.answerText.required', args: [] }],
+        },
+        { status: 400 },
+      ),
+    ),
+  )
+  renderApp('/quizzes/new')
+  await fillValidQuiz()
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  expect(await within(blocks()[1]).findByText('Enter the answer text.')).toBeInTheDocument()
+  await userEvent.click(within(blocks()[1]).getAllByRole('button', { name: 'Remove answer' })[0])
+  expect(within(blocks()[1]).queryByText('Enter the answer text.')).not.toBeInTheDocument()
+  expect(within(blocks()[1]).getAllByPlaceholderText('Answer')[0]).not.toHaveClass('is-invalid')
+})
