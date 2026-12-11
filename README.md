@@ -3,8 +3,10 @@
 A web platform for schools and universities: **teachers** create and publish quizzes,
 **students** take them against the clock and track their progress.
 
-Stack: Java 17, Spring Boot 4 (Web MVC, Data JPA, Security, Validation, WebSocket/STOMP), Thymeleaf,
-PostgreSQL, plain HTML/CSS/JavaScript (STOMP.js + SockJS from a CDN for Live mode).
+Two parts:
+- `backend/` — Java 17, Spring Boot 4 (Web MVC, Data JPA, Security with JWT, Validation, WebSocket/STOMP),
+  PostgreSQL. Only a JSON API (`/api/v1`) and the Live WebSocket (`/ws`) — no HTML pages.
+- `frontend/` — Vite + React + TypeScript. The web client; a future mobile app can use the same API.
 
 Features: quizzes with three question types (single choice, multiple choice, true/false), optional images
 in questions, timed attempts, statistics, and a real-time **Live** mode.
@@ -23,13 +25,19 @@ in questions, timed attempts, statistics, and a real-time **Live** mode.
    export DB_PASSWORD=your_password        # bash
    ```
    In IntelliJ IDEA: Run → Edit Configurations → Environment variables → `DB_PASSWORD=...`.
-3. Start the app (the Spring Boot project lives in `backend/`; it needs JDK 17):
+3. Start the backend (needs JDK 17); it listens on http://localhost:8080:
    ```bash
    cd backend
    ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
    ```
    In IntelliJ IDEA open `backend/pom.xml` as a project (or add it as a Maven project).
-4. Open http://localhost:8080
+4. Start the frontend (needs Node.js 20+) in a second terminal:
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+5. Open http://localhost:5173 (the dev server proxies `/api`, `/ws`, `/uploads` and `/images` to the backend).
 
 Hibernate creates the tables itself (`ddl-auto=update`). When the database is empty,
 `DataInitializer` adds demo data.
@@ -53,7 +61,9 @@ The teacher also owns a **Live demo** quiz (5 questions of all types, one with a
 | `app.upload-dir` | `uploads` | folder for question images (relative to the working directory; git-ignored) |
 | `spring.servlet.multipart.max-file-size` | `5MB` | limit per image |
 | `spring.servlet.multipart.max-request-size` | `30MB` | limit for the whole quiz form |
-| `server.tomcat.max-swallow-size` | `40MB` | lets the app show a friendly error instead of a dropped connection for oversized uploads |
+| `server.tomcat.max-swallow-size` | `40MB` | lets the API answer oversized uploads with a JSON error instead of a dropped connection |
+| `JWT_SECRET` (env) | dev-only value | key for access tokens, at least 32 characters — **set it outside development** |
+| `CORS_ALLOWED_ORIGINS` (env) | `http://localhost:5173` | browser origins allowed to call the API and open `/ws` |
 
 ## Question types
 
@@ -64,34 +74,25 @@ The teacher also owns a **Live demo** quiz (5 questions of all types, one with a
 | True / False | 2 fixed: True, False | exactly 1 |
 
 Images: PNG, JPEG, WEBP or GIF up to 5 MB. Files are stored under a random UUID name in `app.upload-dir`
-and served at `/uploads/**` to signed-in users only.
+and served at `/uploads/**` without a token (an `<img>` can't send one; the names can't be guessed).
 
-## Frontend (React)
-
-The new client lives in `frontend/` (Vite + React + TypeScript). It talks to the backend only through
-the JSON API `/api/v1` and the Live WebSocket `/ws`, the same way a future mobile app will.
-The old Thymeleaf pages on http://localhost:8080 keep working until they are removed.
-
-Needs Node.js 20+. The backend must be running on port 8080 (the dev server proxies `/api`, `/uploads`
-and `/ws` to it).
+## Frontend
 
 ```bash
 cd frontend
-npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:5173, backend must run on 8080
 npm run test       # unit and page tests (Vitest, API mocked with MSW)
 npm run build      # type check + production build into frontend/dist
-npm run i18n       # after editing backend/src/main/resources/i18n/messages_*.properties
 ```
 
-Translations (ru/kk/en) are generated from the backend's `messages_*.properties` into
-`frontend/src/i18n/*.json`, so both clients use the same keys. See `frontend/README.md` for the layout.
+Translations (ru/kk/en) live only in `frontend/src/i18n/*.json`; edit them there. The backend sends message
+keys, and a test checks that every key the frontend or the backend uses exists in all three languages.
+See `frontend/README.md` for the layout of `src/`.
 
 ## Running a Live demo
 
-You need three browser sessions that don't share cookies or local storage, for example a normal window,
-an incognito window and a second browser. This works the same on the old pages (port 8080) and in the
-React client (port 5173).
+Open http://localhost:5173 in three browser sessions that don't share local storage, for example a normal
+window, an incognito window and a second browser (tabs of one browser share the sign-in).
 
 1. **Teacher** (`teacher@quiz.kz`): on the Dashboard, find **Live demo** and click **▶ Start live**
    (or use **Start live** on the quiz edit page). The lobby shows a 6-digit **PIN**.
@@ -111,65 +112,65 @@ early (results so far are saved).
 
 ## REST API
 
-The backend also serves a JSON API under `/api/v1` for the upcoming React frontend and a future mobile app
-(the Thymeleaf pages keep working meanwhile).
+Everything the clients do goes through the JSON API under `/api/v1`.
 
 - **Docs:** Swagger UI at http://localhost:8080/swagger-ui.html (OpenAPI JSON: `/v3/api-docs`).
 - **Login:** `POST /api/v1/auth/login` with `{"email", "password", "language"}` returns `accessToken` (15 min),
   `refreshToken` (30 days) and the user. Send `Authorization: Bearer <accessToken>`; renew with
   `POST /api/v1/auth/refresh`, end with `POST /api/v1/auth/logout`.
-- **Errors:** `{"status", "code", "args", "fieldErrors": [{"field", "code", "args"}]}`, where `code` is a key from
-  `i18n/messages*.properties` that the client translates.
+- **Errors:** `{"status", "code", "args", "fieldErrors": [{"field", "code", "args"}]}`, where `code` is a message key
+  that the client translates (see `frontend/src/i18n/`).
 - **Saving a quiz:** `multipart/form-data` with part `quiz` (JSON) and optional files `image-<question index>`.
 - **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws` with
   `Authorization: Bearer <accessToken>` in the CONNECT frame.
-- **Settings:** `JWT_SECRET` (at least 32 characters — set it outside development) and `CORS_ALLOWED_ORIGINS`
-  (default `http://localhost:5173`, the Vite dev server).
+- **Public without a token:** `/api/v1/auth/**`, `/uploads/**`, `/images/demo/**`, Swagger, the `/ws` handshake.
+  Any other path outside `/api` is denied.
 
 ## Tests
 
 ```bash
-cd backend
-./mvnw test
+cd backend && ./mvnw test        # no PostgreSQL needed (in-memory H2)
+cd frontend && npm run test
 ```
 
-Frontend tests: `cd frontend && npm run test`.
-
-The tests don't need PostgreSQL (the WebSocket test uses an in-memory H2 database). They cover:
+Backend:
 - unit tests (Mockito): scoring, timeouts, join code generation, draft/publish rules, validation per
   question type, `isCorrect` for every type (multiple choice: an extra or a missing option is wrong),
   author checks, and the leaderboard (equal score → faster time ranks higher);
 - `FileStorageService`: non-images are rejected, files get UUID names;
 - `LiveSessionService`: points formula (instant ≈ 1000, last second ≈ 500, wrong = 0), duplicate and
   late answers are rejected, a student can't control the session, leaderboard ordering;
-- `@WebMvcTest` with Spring Security: a STUDENT gets 403 on `/quizzes/new` and `/statistics`,
-  and an anonymous user is redirected to `/login`;
-- `LiveWebSocketIntegrationTest` (`@SpringBootTest` on a random port + `WebSocketStompClient`): the host
-  starts a session, a student joins and answers, a reveal with the leaderboard arrives, and ending the
-  session stores a Live attempt.
+- API tests (`@SpringBootTest` + MockMvc): tokens (issue, refresh with rotation, logout), 401/403 as JSON,
+  role rules, quiz builder with images and size limits, taking quizzes (correct answers never leak), statistics;
+- `LiveApiWebSocketIntegrationTest` (random port + `WebSocketStompClient`): REST create/join, STOMP on `/ws`
+  with the token, a full round with reveal and leaderboard, ending stores a Live attempt; no token → rejected.
+
+Frontend: API client and token refresh, every page, the Live reducers, and the translation dictionaries.
 
 ## Structure
 
 ```
-config/      SecurityConfig, WebSocketConfig, WebSocketSecurityConfig, WebConfig (/uploads),
-             UploadSizeLimitFilter, DataInitializer, AppUserDetails (principal), AppConfig (Clock)
-controller/  Auth, Dashboard, Quiz (builder + join), Attempt (taking, result, my attempts), Statistics,
-             Live (HTTP pages), LiveSocket (STOMP @MessageMapping)
-service/     UserService, QuizService, AttemptService, StatisticsService, JoinCodeGenerator,
-             AnswerChecker (isCorrect), FileStorageService, LiveSessionService, LiveMessenger
-repository/  Spring Data JPA; statistics aggregates use JPQL queries
-entity/      User, Category, Quiz, Question, AnswerOption, Attempt, AttemptAnswer,
-             LiveSession, LiveParticipant, LiveAnswer (+ Role, QuizStatus, QuestionType, LiveStatus)
-dto/         forms and view DTOs
-exception/   NotFoundException, AccessDeniedException, FormValidationException, GlobalExceptionHandler
-templates/   Thymeleaf (fragments/layout.html holds the shared head and navbar), error/403, error/404
-static/      css/style.css (design system), js/*.js (live-common, live-host, live-player for Live mode),
-             images/demo/
+backend/src/main/java/kz/iitu/quiz/
+  api/         REST controllers by area (auth, me, quiz, attempt, stats, live) + ApiExceptionHandler
+  security/    ApiSecurityConfig (the only security chain), JWT and refresh tokens, ApiWebSocketConfig (/ws),
+               OpenApiConfig
+  config/      WebSocketConfig (broker, Live timers), WebSocketSecurityConfig (STOMP role rules),
+               WebConfig (/uploads), DataInitializer, AppUserDetails (principal), AppConfig (Clock)
+  controller/  LiveSocketController (STOMP @MessageMapping)
+  service/     UserService, QuizService, AttemptService, StatisticsService, JoinCodeGenerator,
+               AnswerChecker (isCorrect), FileStorageService, LiveSessionService, LiveMessenger
+  repository/  Spring Data JPA; statistics aggregates use JPQL queries
+  entity/      User, Category, Quiz, Question, AnswerOption, Attempt, AttemptAnswer,
+               LiveSession, LiveParticipant, LiveAnswer (+ Role, QuizStatus, QuestionType, LiveStatus)
+  dto/         forms and response DTOs
+  exception/   NotFoundException, AccessDeniedException, FormValidationException, ConflictException, …
+backend/src/main/resources/static/images/demo/   pictures of the demo quizzes
+frontend/      React client, see frontend/README.md
 ```
 
 ## Key rules
 
-- Correct answers are never sent to the browser before a quiz ends. Answers are checked only on the server.
+- Correct answers are never sent to a client before a quiz ends. Answers are checked only on the server.
 - The attempt state (which question is current and when it was shown) is stored in the database,
   so refreshing the page does not reset the timer. The server also checks the time limit
   (+3 s grace); an answer after the deadline counts as empty.
