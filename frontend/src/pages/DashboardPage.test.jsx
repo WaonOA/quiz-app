@@ -47,9 +47,22 @@ test('picking a category filters the catalog', async () => {
   signIn(student)
   const lastCategory = catalog()
   renderApp('/dashboard')
-  const chips = await screen.findByTestId('category-chips')
-  await userEvent.click(await within(chips).findByRole('button', { name: 'Math' }))
+  const subject = await screen.findByRole('combobox', { name: 'Subject' })
+  await screen.findByRole('option', { name: 'Math' })
+  await userEvent.selectOptions(subject, 'Math')
   await waitFor(() => expect(lastCategory()).toBe('3'))
+})
+
+test('the search box filters the catalog by title', async () => {
+  signIn(student)
+  catalog([card({}), card({ id: 2, title: 'Java fundamentals', description: 'OOP' })])
+  renderApp('/dashboard')
+  expect(await screen.findByText('Java fundamentals')).toBeInTheDocument()
+  expect(screen.getByText('2 quizzes available')).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search quizzes' }), 'java')
+  expect(screen.queryByText('Algebra basics')).not.toBeInTheDocument()
+  expect(screen.getByText('Java fundamentals')).toBeInTheDocument()
+  expect(screen.getByText('1 quizzes available')).toBeInTheDocument()
 })
 
 test('a wrong join code shows the translated error', async () => {

@@ -52,7 +52,7 @@ test('the result shows score, time and a review of every answer', async () => {
   renderApp('/attempts/70')
   expect(await screen.findByText('75%')).toBeInTheDocument()
   expect(screen.getByText('1:15')).toBeInTheDocument()
-  expect(screen.getByText('1. 2 + 2 = ?')).toBeInTheDocument()
+  expect(screen.getByText('2 + 2 = ?')).toBeInTheDocument()
   expect(screen.getByText('True')).toBeInTheDocument()
   expect(screen.getByText('False')).toBeInTheDocument()
   expect(screen.getByText('C. Paris')).toBeInTheDocument()

@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { FieldError, GeneralErrors } from '../components/FieldError'
@@ -9,36 +9,44 @@ import { LangSwitch } from '../layout/LangSwitch'
 export function AuthPage({ mode }) {
   const { t } = useI18n()
   return (
-    <div className="auth-page">
-      <section className="auth-intro">
+    <div className="auth-shell">
+      <header className="auth-top">
         <Link className="logo" to="/login">
           <span>!</span>Quiz
         </Link>
-        <h1>{t('auth.intro.title')}</h1>
-        <p>{t('auth.intro.text')}</p>
-        <ul className="auth-points">
-          {[1, 2, 3, 4].map((i) => (
-            <li key={i}>{t(`auth.intro.point${i}`)}</li>
-          ))}
-        </ul>
-      </section>
+        <LangSwitch />
+      </header>
+      <div className="auth-page">
+        <section className="auth-intro">
+          <h1>{t('auth.intro.title')}</h1>
+          <p>{t('auth.intro.text')}</p>
+          <ol className="auth-points">
+            {[1, 2, 3, 4].map((i) => (
+              <li key={i}>
+                <span className="auth-point-num">{String(i).padStart(2, '0')}</span>
+                <span>{t(`auth.intro.point${i}`)}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="auth-foot">{t('auth.intro.footer')}</p>
+        </section>
 
-      <main className="auth-main">
-        <div className="auth-lang">
-          <LangSwitch />
-        </div>
-        <div className="card auth-card">
-          <div className="segmented" role="tablist">
-            <Link to="/login" className={mode === 'login' ? 'active' : undefined} role="tab">
-              {t('auth.login')}
-            </Link>
-            <Link to="/register" className={mode === 'register' ? 'active' : undefined} role="tab">
-              {t('auth.register')}
-            </Link>
+        <main className="auth-main">
+          <div className="auth-card">
+            <nav className="auth-tabs" role="tablist">
+              <Link to="/login" className={mode === 'login' ? 'active' : undefined} role="tab">
+                {t('auth.login')}
+              </Link>
+              <Link to="/register" className={mode === 'register' ? 'active' : undefined} role="tab">
+                {t('auth.register')}
+              </Link>
+            </nav>
+            <h2 className="auth-title">{t(mode === 'login' ? 'auth.login.title' : 'auth.register.title')}</h2>
+            <p className="muted auth-hint">{t('auth.emailHint')}</p>
+            {mode === 'login' ? <LoginForm /> : <RegisterForm />}
           </div>
-          {mode === 'login' ? <LoginForm /> : <RegisterForm />}
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   )
 }
@@ -179,9 +187,9 @@ function RegisterForm() {
       </div>
       <div className="form-group">
         <span className="label">{t('auth.role')}</span>
-        <div className="segmented">
+        <div className="role-cards">
           {['TEACHER', 'STUDENT'].map((role) => (
-            <Fragment key={role}>
+            <label key={role} className={`role-card${form.role === role ? ' active' : ''}`} htmlFor={`role-${role}`}>
               <input
                 type="radio"
                 id={`role-${role}`}
@@ -189,9 +197,18 @@ function RegisterForm() {
                 value={role}
                 checked={form.role === role}
                 onChange={set('role')}
+                aria-labelledby={`role-${role}-title`}
+                aria-describedby={`role-${role}-hint`}
               />
-              <label htmlFor={`role-${role}`}>{t(`enum.role.${role}`)}</label>
-            </Fragment>
+              <span>
+                <span className="role-card-title" id={`role-${role}-title`}>
+                  {t(`enum.role.${role}`)}
+                </span>
+                <span className="role-card-hint" id={`role-${role}-hint`}>
+                  {t(`auth.role.hint.${role}`)}
+                </span>
+              </span>
+            </label>
           ))}
         </div>
         <FieldError error={errors.fields.role} />

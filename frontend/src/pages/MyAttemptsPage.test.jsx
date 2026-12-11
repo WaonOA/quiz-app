@@ -70,8 +70,7 @@ test('search applies the typed title', async () => {
     }),
   )
   renderApp('/attempts')
-  await userEvent.type(await screen.findByLabelText('Search'), 'alg')
-  await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+  await userEvent.type(await screen.findByLabelText('Search'), 'alg{Enter}')
   await waitFor(() => expect(queries.at(-1)).toBe('alg'))
   expect(await screen.findByText('Nothing found')).toBeInTheDocument()
 })

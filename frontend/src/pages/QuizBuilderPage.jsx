@@ -104,7 +104,7 @@ function Builder({ quizId, quiz, initial }) {
           <section className="panel join-code-box" style={{ marginBottom: 16 }}>
             <span className="muted">{t('quiz.builder.joinCode')}</span>
             <span className="code-badge">{quiz.joinCode}</span>
-            <span className={`tag${published ? '' : ' tag-draft'}`}>{t(`enum.quizStatus.${quiz.status}`)}</span>
+            <span className={`tag ${published ? 'tag-success' : 'tag-draft'}`}>{t(`enum.quizStatus.${quiz.status}`)}</span>
             <span className="muted small">
               {t(published ? 'quiz.builder.joinCode.published' : 'quiz.builder.joinCode.draft')}
             </span>
