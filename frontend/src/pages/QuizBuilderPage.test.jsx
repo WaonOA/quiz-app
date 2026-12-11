@@ -174,3 +174,22 @@ test('editing loads the quiz, shows its code and saves with PUT', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
   await waitFor(() => expect(method).toBe('PUT'))
 })
+
+test('a refused Start live shows its translated error in the builder', async () => {
+  signIn(teacher)
+  server.use(
+    http.get('/api/v1/categories', () => HttpResponse.json([{ id: 3, code: 'math', name: 'Math' }])),
+    http.get('/api/v1/quizzes/6/edit', () =>
+      HttpResponse.json({
+        quiz: { id: 6, title: 'Live one', status: 'PUBLISHED', publicQuiz: true, joinCode: '515151' },
+        form: { title: 'Live one', description: '', categoryId: 3, publicQuiz: true, questions: [blankQuestion()] },
+      }),
+    ),
+    http.post('/api/v1/live', () =>
+      HttpResponse.json({ status: 409, code: 'live.error.ended', args: [], fieldErrors: [] }, { status: 409 }),
+    ),
+  )
+  renderApp('/quizzes/6/edit')
+  await userEvent.click(await screen.findByRole('button', { name: /Start live/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('This live session has already ended.')
+})

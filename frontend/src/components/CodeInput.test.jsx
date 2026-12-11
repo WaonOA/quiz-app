@@ -67,3 +67,18 @@ test('digits typed faster than the parent re-renders are all kept', () => {
   fireEvent.change(screen.getByLabelText('Digit 3'), { target: { value: '1' } })
   expect(onChange).toHaveBeenLastCalledWith('831')
 })
+
+test('clearing a middle cell leaves a gap instead of shifting the later digits left', async () => {
+  const onChange = vi.fn()
+  render(<Harness onChange={onChange} />)
+  await userEvent.type(screen.getByLabelText('Digit 1'), '123456')
+  await userEvent.clear(screen.getByLabelText('Digit 3'))
+  expect([1, 2, 3, 4, 5, 6].map((i) => screen.getByLabelText(`Digit ${i}`).value)).toEqual([
+    '1',
+    '2',
+    '',
+    '4',
+    '5',
+    '6',
+  ])
+})

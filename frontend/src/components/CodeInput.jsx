@@ -1,23 +1,36 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /** Code in separate cells (quiz join code, live PIN): digits only, auto-advance, backspace, paste. */
 export function CodeInput({ value, onChange, cellLabel, length = 6, onEnter }) {
   const refs = useRef([])
-  const digits = Array.from({ length }, (_, i) => value[i] ?? '')
-  // Latest cells, also between a keystroke and the parent's re-render: fast typing must not lose digits.
-  const latest = useRef({ value, digits })
-  if (latest.current.value !== value) latest.current = { value, digits }
+  const toCells = (code) => Array.from({ length }, (_, i) => code[i] ?? '')
+  // The cells keep their gaps (a cleared middle cell stays empty): a new value from the parent replaces them
+  // only when it is not the code we just sent (e.g. a reset to '').
+  const [cells, setCells] = useState(() => toCells(value))
+  const [sent, setSent] = useState(value)
+  const [prev, setPrev] = useState(value)
+  if (value !== prev) {
+    setPrev(value)
+    if (value !== sent) setCells(toCells(value))
+  }
+  // Read by the handlers between a keystroke and the next render: fast typing must not lose digits.
+  const latest = useRef(cells)
+  useEffect(() => {
+    latest.current = cells
+  }, [cells])
 
   function emit(next) {
     const code = next.join('').slice(0, length)
-    latest.current = { value: code, digits: next }
+    latest.current = next
+    setCells(next)
+    setSent(code)
     onChange(code)
   }
 
   const focus = (i) => refs.current[Math.max(0, Math.min(i, length - 1))]?.focus()
 
   function fill(start, text) {
-    const next = [...latest.current.digits]
+    const next = [...latest.current]
     text.split('').forEach((d, k) => {
       if (start + k < length) next[start + k] = d
     })
@@ -27,7 +40,7 @@ export function CodeInput({ value, onChange, cellLabel, length = 6, onEnter }) {
 
   function onInput(i, raw) {
     const only = raw.replace(/[^0-9]/g, '')
-    const current = latest.current.digits
+    const current = latest.current
     if (!only) {
       const next = [...current]
       next[i] = ''
@@ -40,7 +53,7 @@ export function CodeInput({ value, onChange, cellLabel, length = 6, onEnter }) {
   }
 
   function onKeyDown(i, e) {
-    const current = latest.current.digits
+    const current = latest.current
     if (e.key === 'Backspace' && !current[i] && i > 0) {
       e.preventDefault()
       const next = [...current]
@@ -70,7 +83,7 @@ export function CodeInput({ value, onChange, cellLabel, length = 6, onEnter }) {
 
   return (
     <div className="code-cells">
-      {digits.map((d, i) => (
+      {cells.map((d, i) => (
         <input
           key={i}
           ref={(el) => {

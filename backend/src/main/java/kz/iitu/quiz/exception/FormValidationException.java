@@ -6,8 +6,8 @@ import java.util.List;
 
 /**
  * Business validation failure shown on a form. Each error is a message key + arguments; an error with
- * {@code field == null} is a global error. Controllers pass them to the BindingResult, which resolves the keys
- * as message keys; the frontend translates them.
+ * {@code field == null} is a global error. The API turns them into {@code ApiError.fieldErrors} (HTTP 400);
+ * the frontend translates the keys.
  */
 @Getter
 public class FormValidationException extends RuntimeException {

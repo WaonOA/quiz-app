@@ -98,6 +98,14 @@ function Builder({ quizId, quiz, initial }) {
         )}
       </div>
 
+      {startLive.isError && (
+        <div className="alert alert-error" role="alert">
+          {startLive.error instanceof ApiError
+            ? t(startLive.error.body.code, ...startLive.error.body.args)
+            : t('error.generic.text')}
+        </div>
+      )}
+
       <form id="quiz-form" noValidate onSubmit={submit}>
         <GeneralErrors errors={errors} />
 

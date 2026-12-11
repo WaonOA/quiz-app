@@ -6,8 +6,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Body of every API error. {@code code} and {@code fieldErrors[].code} are message keys from
- * {@code i18n/messages*.properties}; the client shows them in the user's language.
+ * Body of every API error. {@code code} and {@code fieldErrors[].code} are message keys; the client
+ * translates them (frontend/src/i18n/*.json) and shows them in the user's language.
  */
 public record ApiError(int status, String code, List<Object> args, List<FieldError> fieldErrors) {
 

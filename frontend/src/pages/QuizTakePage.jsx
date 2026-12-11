@@ -110,9 +110,10 @@ function QuestionScreen({ q }) {
     sent.current = true
     try {
       await api(`/attempts/${q.attemptId}/exit`, { method: 'POST' })
-    } finally {
-      navigate('/dashboard')
+    } catch {
+      // Leaving matters more than the server's answer: an unfinished attempt simply stays unfinished.
     }
+    navigate('/dashboard')
   }
 
   const progress = Math.round(((q.number - 1) * 100) / q.total)

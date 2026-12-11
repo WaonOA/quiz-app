@@ -185,3 +185,16 @@ test('if sending the empty answer fails after time runs out, Next sends it again
   expect(await screen.findByText('Next one')).toBeInTheDocument()
   expect(posts).toBe(2)
 })
+
+test('exit still leaves for the dashboard when the server refuses it, with no unhandled error', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  server.use(
+    http.get('/api/v1/quizzes/4/take', () => HttpResponse.json({ question: question(), finishedAttemptId: null })),
+    http.post('/api/v1/attempts/70/exit', () => new HttpResponse('Bad Gateway', { status: 502 })),
+    http.get('/api/v1/categories', () => HttpResponse.json([])),
+    http.get('/api/v1/quizzes', () => HttpResponse.json([])),
+  )
+  const { router } = renderApp('/quizzes/4/take')
+  await user().click(await screen.findByRole('button', { name: 'Exit quiz' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
+})
