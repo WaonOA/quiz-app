@@ -1079,3 +1079,19 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .role-card-title { display: block; font-weight: 500; }
 .role-card-hint { display: block; font-size: .8rem; color: var(--text-muted); }
 @media (max-width: 900px) { .auth-shell .auth-page { grid-template-columns: 1fr; gap: 28px; padding: 24px 20px; } .auth-shell .auth-intro { min-height: 0; } .auth-top { padding: 0 20px; } }
+
+/* builder (Figma 03) */
+.builder-layout { display: grid; grid-template-columns: 340px 1fr; gap: 32px; align-items: start; }
+.builder-aside { position: sticky; top: 84px; display: grid; gap: 12px; }
+.builder-panel h2 { font-size: 1.05rem; margin-bottom: 16px; }
+.builder-panel .builder-details { grid-template-columns: 1fr; gap: 0; }
+.builder-aside .join-code-box { margin-bottom: 0 !important; }
+.builder-aside .join-code-box .code-badge { font-size: 1.25rem; }
+.toggle-hint { margin: 6px 0 0; }
+.builder-main .section-title { margin-bottom: 8px; }
+.builder-main .question-block { margin-top: 12px; }
+.option-edit.is-correct { border-color: var(--primary); background: var(--primary-soft); }
+.correct-label { color: var(--primary); font-size: .8rem; font-weight: 500; white-space: nowrap; }
+@media (max-width: 960px) { .builder-layout { grid-template-columns: 1fr; } .builder-aside { position: static; } }
+/* .form-group label would turn the switch into a block and squash its track */
+.form-group label.toggle { display: inline-flex; margin-bottom: 0; font-weight: 400; color: var(--text); font-size: .93rem; }

@@ -214,6 +214,7 @@
   "quiz.builder.answers": "Answers",
   "quiz.builder.category": "Category",
   "quiz.builder.category.choose": "Choose a category",
+  "quiz.builder.correct": "Correct",
   "quiz.builder.create": "Create quiz",
   "quiz.builder.description": "Description",
   "quiz.builder.description.placeholder": "What is this quiz about?",

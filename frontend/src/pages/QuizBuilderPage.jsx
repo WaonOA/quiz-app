@@ -77,13 +77,14 @@ function Builder({ quizId, quiz, initial }) {
   const published = quiz?.status === 'PUBLISHED'
 
   return (
-    <main className="container container-narrow">
+    <main className="container">
       <div className="page-header">
         <div>
           <Link className="small" to="/dashboard">
             ← {t('common.backToDashboard')}
           </Link>
           <h1>{t(quizId ? 'quiz.builder.edit' : 'quiz.builder.create')}</h1>
+          <p className="muted">{t(published ? 'enum.quizStatus.PUBLISHED' : 'enum.quizStatus.DRAFT')}</p>
         </div>
         {published && (
           <button
@@ -100,127 +101,133 @@ function Builder({ quizId, quiz, initial }) {
       <form id="quiz-form" noValidate onSubmit={submit}>
         <GeneralErrors errors={errors} />
 
-        {quiz && (
-          <section className="panel join-code-box" style={{ marginBottom: 16 }}>
-            <span className="muted">{t('quiz.builder.joinCode')}</span>
-            <span className="code-badge">{quiz.joinCode}</span>
-            <span className={`tag ${published ? 'tag-success' : 'tag-draft'}`}>{t(`enum.quizStatus.${quiz.status}`)}</span>
-            <span className="muted small">
-              {t(published ? 'quiz.builder.joinCode.published' : 'quiz.builder.joinCode.draft')}
-            </span>
-          </section>
-        )}
-
-        <section className="card">
-          <h2>{t('quiz.builder.details')}</h2>
-          <div className="builder-details">
-            <div className="form-group full">
-              <label htmlFor="title">{t('quiz.builder.title')}</label>
-              <input
-                id="title"
-                className={`input${field('title') ? ' is-invalid' : ''}`}
-                maxLength={150}
-                placeholder={t('quiz.builder.title.placeholder')}
-                value={form.title}
-                onChange={(e) => set({ title: e.target.value })}
-              />
-              <FieldError error={field('title')} />
-            </div>
-            <div className="form-group full">
-              <label htmlFor="description">{t('quiz.builder.description')}</label>
-              <textarea
-                id="description"
-                className={`textarea${field('description') ? ' is-invalid' : ''}`}
-                maxLength={1000}
-                placeholder={t('quiz.builder.description.placeholder')}
-                value={form.description}
-                onChange={(e) => set({ description: e.target.value })}
-              />
-              <FieldError error={field('description')} />
-            </div>
-            <div className="form-group">
-              <label htmlFor="categoryId">{t('quiz.builder.category')}</label>
-              <select
-                id="categoryId"
-                className={`select${field('categoryId') ? ' is-invalid' : ''}`}
-                value={form.categoryId ?? ''}
-                onChange={(e) => set({ categoryId: e.target.value ? Number(e.target.value) : null })}
-              >
-                <option value="">{t('quiz.builder.category.choose')}</option>
-                {categories.data?.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {categoryLabel(t, has, c.code, c.name)}
-                  </option>
-                ))}
-              </select>
-              <FieldError error={field('categoryId')} />
-            </div>
-            <div className="form-group">
-              <span className="label">{t('quiz.builder.visibility')}</span>
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={form.publicQuiz}
-                  onChange={(e) => set({ publicQuiz: e.target.checked })}
-                />
-                <span className="toggle-track" />
-                <span>
-                  <span>{t('quiz.visibility.public')}</span>{' '}
-                  <span className="muted small">{t('quiz.builder.visibility.hint')}</span>
+        <div className="builder-layout">
+          <aside className="builder-aside">
+            {quiz && (
+              <section className="panel join-code-box" style={{ marginBottom: 16 }}>
+                <span className="muted">{t('quiz.builder.joinCode')}</span>
+                <span className="code-badge">{quiz.joinCode}</span>
+                <span className={`tag ${published ? 'tag-success' : 'tag-draft'}`}>
+                  {t(`enum.quizStatus.${quiz.status}`)}
                 </span>
-              </label>
+                <span className="muted small">
+                  {t(published ? 'quiz.builder.joinCode.published' : 'quiz.builder.joinCode.draft')}
+                </span>
+              </section>
+            )}
+
+            <section className="panel builder-panel">
+              <h2>{t('quiz.builder.details')}</h2>
+              <div className="builder-details">
+                <div className="form-group full">
+                  <label htmlFor="title">{t('quiz.builder.title')}</label>
+                  <input
+                    id="title"
+                    className={`input${field('title') ? ' is-invalid' : ''}`}
+                    maxLength={150}
+                    placeholder={t('quiz.builder.title.placeholder')}
+                    value={form.title}
+                    onChange={(e) => set({ title: e.target.value })}
+                  />
+                  <FieldError error={field('title')} />
+                </div>
+                <div className="form-group full">
+                  <label htmlFor="description">{t('quiz.builder.description')}</label>
+                  <textarea
+                    id="description"
+                    className={`textarea${field('description') ? ' is-invalid' : ''}`}
+                    maxLength={1000}
+                    placeholder={t('quiz.builder.description.placeholder')}
+                    value={form.description}
+                    onChange={(e) => set({ description: e.target.value })}
+                  />
+                  <FieldError error={field('description')} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="categoryId">{t('quiz.builder.category')}</label>
+                  <select
+                    id="categoryId"
+                    className={`select${field('categoryId') ? ' is-invalid' : ''}`}
+                    value={form.categoryId ?? ''}
+                    onChange={(e) => set({ categoryId: e.target.value ? Number(e.target.value) : null })}
+                  >
+                    <option value="">{t('quiz.builder.category.choose')}</option>
+                    {categories.data?.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {categoryLabel(t, has, c.code, c.name)}
+                      </option>
+                    ))}
+                  </select>
+                  <FieldError error={field('categoryId')} />
+                </div>
+                <div className="form-group">
+                  <span className="label">{t('quiz.builder.visibility')}</span>
+                  <label className="toggle">
+                    <input
+                      type="checkbox"
+                      checked={form.publicQuiz}
+                      onChange={(e) => set({ publicQuiz: e.target.checked })}
+                    />
+                    <span className="toggle-track" />
+                    <span>{t(form.publicQuiz ? 'quiz.visibility.public' : 'quiz.visibility.private')}</span>
+                  </label>
+                  <p className="muted small toggle-hint">{t('quiz.builder.visibility.hint')}</p>
+                </div>
+              </div>
+            </section>
+          </aside>
+
+          <div className="builder-main">
+            <div className="section-title">
+              <h2>{t('quiz.builder.questions')}</h2>
+              <span className="muted small" aria-live="polite">
+                {tp('plural.questions', form.questions.length)}
+              </span>
             </div>
+
+            <div id="questions">
+              {form.questions.map((q, i) => (
+                <QuestionEditor
+                  key={q.key}
+                  question={q}
+                  index={i}
+                  errors={errors.fields}
+                  imageError={imageErrors[q.key]}
+                  onImageError={(message) => setImageErrors((m) => ({ ...m, [q.key]: message }))}
+                  actions={{
+                    change: (patch) => setForm((f) => S.setQuestion(f, i, patch)),
+                    changeType: (type) => setForm((f) => S.changeType(f, i, type)),
+                    remove: () => {
+                      if (q.preview) URL.revokeObjectURL(q.preview)
+                      setForm((f) => S.removeQuestion(f, i))
+                      // Field errors point at question indexes that just shifted.
+                      setErrors((e) => ({ ...e, fields: {} }))
+                    },
+                    addOption: () => setForm((f) => S.addOption(f, i)),
+                    removeOption: (j) => setForm((f) => S.removeOption(f, i, j)),
+                    setCorrect: (j) => setForm((f) => S.setCorrect(f, i, j)),
+                    setOptionText: (j, text) => setForm((f) => S.setOptionText(f, i, j, text)),
+                  }}
+                />
+              ))}
+            </div>
+
+            {form.questions.length === 0 && (
+              <div className="empty-state">
+                <p>{t('quiz.builder.noQuestions')}</p>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ marginTop: 16 }}
+              onClick={() => setForm((f) => S.addQuestion(f))}
+            >
+              + {t('quiz.builder.addQuestion')}
+            </button>
           </div>
-        </section>
-
-        <div className="section-title section">
-          <h2>{t('quiz.builder.questions')}</h2>
-          <span className="muted small" aria-live="polite">
-            {tp('plural.questions', form.questions.length)}
-          </span>
         </div>
-
-        <div id="questions">
-          {form.questions.map((q, i) => (
-            <QuestionEditor
-              key={q.key}
-              question={q}
-              index={i}
-              errors={errors.fields}
-              imageError={imageErrors[q.key]}
-              onImageError={(message) => setImageErrors((m) => ({ ...m, [q.key]: message }))}
-              actions={{
-                change: (patch) => setForm((f) => S.setQuestion(f, i, patch)),
-                changeType: (type) => setForm((f) => S.changeType(f, i, type)),
-                remove: () => {
-                  if (q.preview) URL.revokeObjectURL(q.preview)
-                  setForm((f) => S.removeQuestion(f, i))
-                  // Field errors point at question indexes that just shifted.
-                  setErrors((e) => ({ ...e, fields: {} }))
-                },
-                addOption: () => setForm((f) => S.addOption(f, i)),
-                removeOption: (j) => setForm((f) => S.removeOption(f, i, j)),
-                setCorrect: (j) => setForm((f) => S.setCorrect(f, i, j)),
-                setOptionText: (j, text) => setForm((f) => S.setOptionText(f, i, j, text)),
-              }}
-            />
-          ))}
-        </div>
-
-        {form.questions.length === 0 && (
-          <div className="empty-state">
-            <p>{t('quiz.builder.noQuestions')}</p>
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          style={{ marginTop: 16 }}
-          onClick={() => setForm((f) => S.addQuestion(f))}
-        >
-          + {t('quiz.builder.addQuestion')}
-        </button>
 
         <div className="builder-actions">
           <button type="submit" value="save" className="btn btn-secondary" disabled={save.isPending}>

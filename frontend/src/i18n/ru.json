@@ -214,6 +214,7 @@
   "quiz.builder.answers": "Ответы",
   "quiz.builder.category": "Категория",
   "quiz.builder.category.choose": "Выберите категорию",
+  "quiz.builder.correct": "Верный",
   "quiz.builder.create": "Новый тест",
   "quiz.builder.description": "Описание",
   "quiz.builder.description.placeholder": "О чём этот тест?",

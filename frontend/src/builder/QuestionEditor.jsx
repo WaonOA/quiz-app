@@ -112,7 +112,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
           const textError = err(`options[${j}].text`)
           return (
             <div key={j}>
-              <div className="option-edit">
+              <div className={`option-edit${(multiple ? o.correct : q.correctIndex === j) ? ' is-correct' : ''}`}>
                 <input
                   type={multiple ? 'checkbox' : 'radio'}
                   name={`correct-${q.key}`}
@@ -129,6 +129,9 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
                   readOnly={trueFalse}
                   onChange={(e) => actions.setOptionText(j, e.target.value)}
                 />
+                {(multiple ? o.correct : q.correctIndex === j) && (
+                  <span className="correct-label">{t('quiz.builder.correct')}</span>
+                )}
                 {!trueFalse && (
                   <button
                     type="button"
