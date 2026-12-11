@@ -71,7 +71,7 @@ function NameForm() {
         <label htmlFor="profile-name">{t('auth.fullName')}</label>
         <input
           id="profile-name"
-          className={errors.fields.fullName ? 'is-invalid' : undefined}
+          className={errors.fields.fullName ? 'input is-invalid' : 'input'}
           autoComplete="name"
           maxLength={120}
           value={fullName}
@@ -94,7 +94,7 @@ function PasswordForm() {
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const invalid = (key) => (errors.fields[key] ? 'is-invalid' : undefined)
+  const invalid = (key) => (errors.fields[key] ? 'input is-invalid' : 'input')
 
   async function submit(e) {
     e.preventDefault()
