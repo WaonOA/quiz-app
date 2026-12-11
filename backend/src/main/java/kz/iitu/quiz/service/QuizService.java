@@ -6,6 +6,7 @@ import kz.iitu.quiz.dto.QuizCardDto;
 import kz.iitu.quiz.dto.QuizForm;
 import kz.iitu.quiz.entity.*;
 import kz.iitu.quiz.exception.AccessDeniedException;
+import kz.iitu.quiz.exception.ConflictException;
 import kz.iitu.quiz.exception.FormValidationException;
 import kz.iitu.quiz.exception.FormValidationException.FieldMessage;
 import kz.iitu.quiz.exception.InvalidFileException;
@@ -34,6 +35,8 @@ public class QuizService {
     private final UserRepository userRepository;
     private final AttemptAnswerRepository attemptAnswerRepository;
     private final LiveAnswerRepository liveAnswerRepository;
+    private final AttemptRepository attemptRepository;
+    private final LiveSessionRepository liveSessionRepository;
     private final JoinCodeGenerator joinCodeGenerator;
     private final FileStorageService fileStorageService;
 
@@ -194,6 +197,22 @@ public class QuizService {
             storedNow.forEach(fileStorageService::delete);
             throw e;
         }
+    }
+
+    /**
+     * Deletes the author's quiz with its questions and uploaded images. A quiz that students already took
+     * (attempts or Live games) is kept, so nobody loses results: 409 {@code error.quiz.hasAttempts}.
+     */
+    @Transactional
+    public void deleteQuiz(Long quizId, Long userId) {
+        Quiz quiz = loadQuiz(quizId);
+        requireAuthor(quiz, userId);
+        if (attemptRepository.existsByQuizId(quizId) || liveSessionRepository.existsByQuizId(quizId)) {
+            throw new ConflictException("error.quiz.hasAttempts");
+        }
+        List<String> images = quiz.getQuestions().stream().map(Question::getImageUrl).filter(Objects::nonNull).toList();
+        quizRepository.delete(quiz);
+        deleteFilesAfterCommit(images);
     }
 
     /** True/False questions always get the fixed answers "True" / "False". */

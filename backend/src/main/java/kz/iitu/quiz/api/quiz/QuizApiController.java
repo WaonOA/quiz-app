@@ -9,6 +9,7 @@ import kz.iitu.quiz.service.QuizService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
@@ -75,6 +76,13 @@ public class QuizApiController {
         Long copyId = quizService.copyQuiz(id, me.getId());
         QuizCardDto copy = quizService.getAuthorSummary(copyId, me.getId());
         return new QuizSavedResponse(copy.id(), copy.joinCode(), copy.status());
+    }
+
+    /** Deletes the author's quiz; 409 when students already have results for it. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long id) {
+        quizService.deleteQuiz(id, me.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/join")

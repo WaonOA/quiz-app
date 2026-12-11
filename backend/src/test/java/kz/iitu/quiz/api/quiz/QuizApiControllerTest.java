@@ -245,4 +245,41 @@ class QuizApiControllerTest {
         mvc.perform(post("/api/v1/quizzes/" + quizId + "/copy").header("Authorization", student))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void authorDeletesAQuizWithoutAttempts() throws Exception {
+        Object[] created = createQuiz(true, 2);
+        String token = (String) created[0];
+        mvc.perform(delete("/api/v1/quizzes/" + created[1]).header("Authorization", token))
+                .andExpect(status().isNoContent());
+        assertThat(quizRepository.findById((Long) created[1])).isEmpty();
+        mvc.perform(get("/api/v1/quizzes/" + created[1] + "/edit").header("Authorization", token))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aQuizWithAttemptsCannotBeDeleted() throws Exception {
+        Object[] created = createQuiz(true, 1);
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+        mvc.perform(get("/api/v1/quizzes/" + created[1] + "/take").header("Authorization", student))
+                .andExpect(status().isOk());
+
+        mvc.perform(delete("/api/v1/quizzes/" + created[1]).header("Authorization", (String) created[0]))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("error.quiz.hasAttempts"));
+        assertThat(quizRepository.findById((Long) created[1])).isPresent();
+    }
+
+    @Test
+    void onlyTheAuthorCanDelete() throws Exception {
+        Long quizId = (Long) createQuiz(false, 1)[1];
+        String other = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        mvc.perform(delete("/api/v1/quizzes/" + quizId).header("Authorization", other))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("error.quiz.notAuthor"));
+        mvc.perform(delete("/api/v1/quizzes/" + quizId)
+                        .header("Authorization", ApiTestSupport.bearer(mvc, "student1@quiz.kz")))
+                .andExpect(status().isForbidden());
+        assertThat(quizRepository.findById(quizId)).isPresent();
+    }
 }

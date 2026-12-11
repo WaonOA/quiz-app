@@ -202,7 +202,11 @@ test('coming back to the tab does not reload the quiz over unsaved edits', async
     http.get('/api/v1/categories', () => HttpResponse.json([{ id: 3, code: 'math', name: 'Math' }])),
     http.get('/api/v1/quizzes/7/edit', () => {
       loads++
-      if (loads > 1) return HttpResponse.json({ status: 404, code: 'error.quiz.notFound', args: [], fieldErrors: [] }, { status: 404 })
+      if (loads > 1)
+        return HttpResponse.json(
+          { status: 404, code: 'error.quiz.notFound', args: [], fieldErrors: [] },
+          { status: 404 },
+        )
       return HttpResponse.json({
         quiz: { id: 7, title: 'Mine', status: 'DRAFT', publicQuiz: true, joinCode: '616161' },
         form: { title: 'Mine', description: '', categoryId: 3, publicQuiz: true, questions: [blankQuestion()] },

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
@@ -113,7 +113,12 @@ function MyQuizzes() {
     mutationFn: (quizId) => api(`/quizzes/${quizId}/copy`, { method: 'POST' }),
     onSuccess: (saved) => navigate(`/quizzes/${saved.id}/edit`, { state: { success: 'quiz.copy.success' } }),
   })
-  const failed = startLive.error ?? copy.error
+  const queryClient = useQueryClient()
+  const remove = useMutation({
+    mutationFn: (quizId) => api(`/quizzes/${quizId}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quizzes'] }),
+  })
+  const failed = startLive.error ?? copy.error ?? remove.error
 
   return (
     <section className="section">
@@ -165,6 +170,16 @@ function MyQuizzes() {
                       onClick={() => copy.mutate(quiz.id)}
                     >
                       {t('quiz.copy')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger-link btn-sm"
+                      disabled={remove.isPending}
+                      onClick={() => {
+                        if (window.confirm(t('quiz.delete.confirm', quiz.title))) remove.mutate(quiz.id)
+                      }}
+                    >
+                      {t('common.delete')}
                     </button>
                     {quiz.status === 'PUBLISHED' && (
                       <button

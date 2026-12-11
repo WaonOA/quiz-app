@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { server } from '../test/server'
 import { renderApp, signIn, student, teacher } from '../test/renderApp'
 
@@ -146,4 +146,30 @@ test('Copy makes a draft copy of a quiz and opens it in the builder', async () =
   await userEvent.click(within(ready).getByRole('button', { name: 'Copy' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/quizzes/12/edit'))
   expect(copied).toBe(6)
+})
+
+test('Delete asks first, removes the quiz and shows why when students already took it', async () => {
+  signIn(teacher)
+  catalog([])
+  let quizzes = [card({ id: 6, title: 'Old quiz' }), card({ id: 8, title: 'Taken quiz' })]
+  server.use(
+    http.get('/api/v1/quizzes/mine', () => HttpResponse.json(quizzes)),
+    http.delete('/api/v1/quizzes/6', () => {
+      quizzes = quizzes.filter((q) => q.id !== 6)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.delete('/api/v1/quizzes/8', () =>
+      HttpResponse.json({ status: 409, code: 'error.quiz.hasAttempts', args: [], fieldErrors: [] }, { status: 409 }),
+    ),
+  )
+  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  renderApp('/dashboard')
+  const old = (await screen.findByText('Old quiz')).closest('article')
+  await userEvent.click(within(old).getByRole('button', { name: 'Delete' }))
+  expect(screen.getByText('Old quiz')).toBeInTheDocument()
+  await userEvent.click(within(old).getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(screen.queryByText('Old quiz')).not.toBeInTheDocument())
+  const taken = screen.getByText('Taken quiz').closest('article')
+  await userEvent.click(within(taken).getByRole('button', { name: 'Delete' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Students have already taken this quiz')
 })

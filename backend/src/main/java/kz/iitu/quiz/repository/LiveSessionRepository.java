@@ -11,6 +11,8 @@ import java.util.Optional;
 
 public interface LiveSessionRepository extends JpaRepository<LiveSession, Long> {
 
+    boolean existsByQuizId(Long quizId);
+
     @EntityGraph(attributePaths = {"quiz", "host"})
     @Query("select s from LiveSession s where s.id = :id")
     Optional<LiveSession> findWithDetailsById(@Param("id") Long id);
