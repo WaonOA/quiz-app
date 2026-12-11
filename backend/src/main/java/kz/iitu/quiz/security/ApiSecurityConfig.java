@@ -49,6 +49,8 @@ public class ApiSecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/quizzes/*").hasRole("TEACHER")
                         // student area
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/join").hasRole("STUDENT")
+                        .requestMatchers("/api/v1/quizzes/*/take", "/api/v1/attempts", "/api/v1/attempts/**")
+                        .hasRole("STUDENT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtUserConverter))
