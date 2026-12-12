@@ -1267,3 +1267,5 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .theme-switch { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--bg); font-size: .95rem; line-height: 1; cursor: pointer; }
 .theme-switch:hover { background: var(--panel); }
 .theme-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 900px) { .nav-tabs { gap: 4px 8px; align-self: auto; } }
+@media (max-width: 480px) { .nav-user-info { display: none; } .nav-tab { padding: 6px 8px; } }

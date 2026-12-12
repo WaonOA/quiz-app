@@ -13,10 +13,12 @@ Features:
 - timed attempts, an attempt limit, shuffling, flashcards for revision;
 - classes with assignments that open and close at a set time;
 - a question bank and import of questions from a table;
-- statistics for a quiz and a report for every student;
+- statistics for a quiz, a report for every student, and a question analysis: too easy, too hard, the most common
+  wrong answer;
+- repetition of mistakes: questions answered wrong come back after 1, 3, 7 and 14 days;
 - a real-time **Live** mode: together or at one's own pace, with streaks and boosters, also for guests
   without an account;
-- password reset by mail, sharing to Google Classroom, installing on a phone.
+- password reset by mail, sharing to Google Classroom, installing on a phone, a dark theme.
 
 ## Running it
 
@@ -191,6 +193,12 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   opens for the class without its code.
 - **Question bank:** `GET /api/v1/questions?q=&own=` finds questions of one's own and public quizzes.
 - **Flashcards:** `GET /api/v1/quizzes/{id}/cards`, only when the author allowed them, because they show the answers.
+- **Question analysis:** `GET /api/v1/statistics/quizzes/{quizId}/questions?period=` gives the author the difficulty of
+  every question (from 5 answers: 90% correct and more is too easy, 40% and less too hard), how often each option was
+  picked and the most common wrong answer.
+- **Repeating mistakes (student):** `GET /api/v1/review` gives the next due question without its answer,
+  `POST /api/v1/review` checks an answer. A correct one moves the question on, a wrong one starts it over; a question
+  that is not due gets 409 `error.review.notDue`.
 - **Student report:** `GET /api/v1/statistics/attempts/{id}` gives the author the answers of one attempt.
 - **Password reset:** `POST /api/v1/auth/forgot-password` always answers 204, so it does not tell who has an
   account; `POST /api/v1/auth/reset-password` with the token from the letter works once within an hour and

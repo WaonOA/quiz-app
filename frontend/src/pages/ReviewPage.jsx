@@ -112,7 +112,7 @@ function ReviewQuestion({ q, onNext }) {
       </section>
       {result && (
         <div className={`review-result ${result.correct ? 'right' : 'wrong'}`} role="status">
-          <strong>{t(result.correct ? 'result.status.correct' : 'result.status.incorrect')}</strong>{' '}
+          <strong>{t(result.correct ? 'result.status.correct' : 'result.status.incorrect')}.</strong>{' '}
           {result.learned
             ? t('review.isLearned')
             : result.correct
