@@ -7,7 +7,7 @@ import { CodeInput } from '../components/CodeInput'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
-import { LangSwitch } from '../layout/LangSwitch'
+import { AuthShell } from '../layout/AuthShell'
 import { AVATARS } from '../utils/avatars'
 
 /** `/join?pin=…`: a Live game by PIN. Without an account only a name is needed; students join as themselves. */
@@ -41,51 +41,43 @@ export function GuestJoinPage() {
   }
 
   return (
-    <div className="auth-shell">
-      <header className="auth-top">
-        <Link className="logo" to="/login">
-          <span>!</span>Quiz
-        </Link>
-        <LangSwitch />
-      </header>
-      <main className="auth-main guest-join">
-        <form className="auth-card" noValidate onSubmit={submit}>
-          <h1 className="auth-title">{t('guest.title')}</h1>
-          <p className="muted auth-hint">{t(member ? 'dashboard.live.hint' : 'guest.hint')}</p>
-          <GeneralErrors errors={errors} />
+    <AuthShell>
+      <form className="auth-card" noValidate onSubmit={submit}>
+        <h1 className="auth-title">{t('guest.title')}</h1>
+        <p className="muted auth-hint">{t(member ? 'dashboard.live.hint' : 'guest.hint')}</p>
+        <GeneralErrors errors={errors} />
+        <div className="form-group">
+          <span className="label">PIN</span>
+          <CodeInput value={pin} onChange={setPin} cellLabel={(i) => t('dashboard.live.digit', i)} onEnter={submit} />
+        </div>
+        {!member && (
           <div className="form-group">
-            <span className="label">PIN</span>
-            <CodeInput value={pin} onChange={setPin} cellLabel={(i) => t('dashboard.live.digit', i)} onEnter={submit} />
+            <label htmlFor="nickname">{t('guest.nickname')}</label>
+            <input
+              id="nickname"
+              className={`input${errors.fields.nickname ? ' is-invalid' : ''}`}
+              maxLength={30}
+              autoComplete="nickname"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+            />
+            <FieldError error={errors.fields.nickname} />
+            <AvatarPicker value={avatar} onChange={setAvatar} />
           </div>
-          {!member && (
-            <div className="form-group">
-              <label htmlFor="nickname">{t('guest.nickname')}</label>
-              <input
-                id="nickname"
-                className={`input${errors.fields.nickname ? ' is-invalid' : ''}`}
-                maxLength={30}
-                autoComplete="nickname"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-              />
-              <FieldError error={errors.fields.nickname} />
-              <AvatarPicker value={avatar} onChange={setAvatar} />
-            </div>
-          )}
-          <button
-            type="submit"
-            className={`btn btn-primary btn-block${busy ? ' is-loading' : ''}`}
-            disabled={busy || pin.length !== 6}
-          >
-            {t('dashboard.live.submit')}
-          </button>
-          {!member && (
-            <p className="muted small auth-switch">
-              <Link to="/login">{t('auth.login')}</Link> · <Link to="/register">{t('auth.register')}</Link>
-            </p>
-          )}
-        </form>
-      </main>
-    </div>
+        )}
+        <button
+          type="submit"
+          className={`btn btn-primary btn-block${busy ? ' is-loading' : ''}`}
+          disabled={busy || pin.length !== 6}
+        >
+          {t('dashboard.live.submit')}
+        </button>
+        {!member && (
+          <p className="muted small auth-switch">
+            <Link to="/login">{t('auth.login')}</Link> · <Link to="/register">{t('auth.register')}</Link>
+          </p>
+        )}
+      </form>
+    </AuthShell>
   )
 }

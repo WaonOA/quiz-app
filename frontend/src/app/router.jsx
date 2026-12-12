@@ -9,6 +9,7 @@ import { GuestJoinPage } from '../pages/GuestJoinPage'
 import { LiveHostPage } from '../pages/LiveHostPage'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { MyAttemptsPage } from '../pages/MyAttemptsPage'
+import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { QuizBuilderPage } from '../pages/QuizBuilderPage'
 import { StatisticsPage } from '../pages/StatisticsPage'
@@ -27,6 +28,8 @@ export const routes = [
     ],
   },
   { path: 'join', element: <GuestJoinPage /> },
+  { path: 'forgot', element: <ForgotPasswordPage /> },
+  { path: 'reset', element: <ResetPasswordPage /> },
   {
     element: <Layout />,
     children: [

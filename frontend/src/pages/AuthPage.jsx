@@ -115,6 +115,9 @@ function LoginForm() {
       <button type="submit" className={`btn btn-primary btn-block${busy ? ' is-loading' : ''}`} disabled={busy}>
         {t('auth.login.submit')}
       </button>
+      <p className="small auth-switch">
+        <Link to="/forgot">{t('reset.link')}</Link>
+      </p>
       <p className="muted small auth-switch">
         <span>{t('auth.login.noAccount')}</span> <Link to="/register">{t('auth.register')}</Link>
       </p>

@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../utils/category'
 import { ErrorPage } from './ErrorPage'
 import { ApiError } from '../api/client'
+import { classroomLink } from '../utils/classroom'
 
 export function QuizBuilderPage() {
   const { id } = useParams()
@@ -133,6 +134,16 @@ function Builder({ quizId, quiz, initial }) {
                 <span className="muted small">
                   {t(published ? 'quiz.builder.joinCode.published' : 'quiz.builder.joinCode.draft')}
                 </span>
+                {published && (
+                  <a
+                    className="btn btn-secondary btn-sm"
+                    href={classroomLink(quizId, quiz.joinCode, form.title)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('quiz.builder.classroom')}
+                  </a>
+                )}
               </section>
             )}
 

@@ -1,5 +1,6 @@
 package kz.iitu.quiz.api.auth;
 
+import kz.iitu.quiz.security.PasswordResetService;
 import kz.iitu.quiz.service.LiveSessionService;
 import jakarta.validation.Valid;
 import kz.iitu.quiz.security.RefreshTokenService;
@@ -17,6 +18,7 @@ public class AuthApiController {
     private final RefreshTokenService refreshTokenService;
     private final AuthTokens authTokens;
     private final LiveSessionService liveSessionService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -36,6 +38,19 @@ public class AuthApiController {
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authTokens.issue(userService.authenticate(request.email(), request.password(), request.language()), null);
+    }
+
+    /** Always 204, whether or not the email belongs to an account. */
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.request(request.email());
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.reset(request.token(), request.newPassword());
     }
 
     @PostMapping("/refresh")
