@@ -3,6 +3,7 @@ import { useEffect, useReducer, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { Avatar } from '../components/Avatar'
+import { QrCode } from '../components/QrCode'
 import { useI18n } from '../i18n/I18nProvider'
 import { hostReducer, initialHost } from '../live/hostReducer'
 import {
@@ -20,6 +21,7 @@ import { play } from '../live/sound'
 import { useLiveCountdown } from '../live/useLiveCountdown'
 import { useLiveSocket } from '../live/useLiveSocket'
 import { isTextType } from '../utils/answers'
+import { isLocalHost } from '../utils/host'
 import { ErrorPage } from './ErrorPage'
 
 export function LiveHostPage() {
@@ -96,13 +98,21 @@ function HostGame({ info }) {
 
       {s.screen === 'LOBBY' && (
         <section className="live-screen">
-          <div className="pin-panel">
-            <div className="muted">{t('live.host.pin')}</div>
-            <div className="pin">{info.pin}</div>
-            {/* The hint is our own translation with <strong> markup. */}
-            <div className="muted" dangerouslySetInnerHTML={{ __html: t('live.host.pinHint') }} />
-            <div className="muted small">
-              {t('live.host.link')} <a href={joinLink}>{joinLink}</a>
+          <div className="pin-panel lobby-join">
+            <div>
+              <div className="muted">{t('live.host.pin')}</div>
+              <div className="pin">{info.pin}</div>
+              {/* The hint is our own translation with <strong> markup. */}
+              <div className="muted" dangerouslySetInnerHTML={{ __html: t('live.host.pinHint') }} />
+              <div className="muted small">
+                {t('live.host.link')} <a href={joinLink}>{joinLink}</a>
+              </div>
+            </div>
+            <div className="lobby-qr">
+              <QrCode value={joinLink} label={t('live.host.qr')} />
+              <div className="muted small">
+                {t(isLocalHost(window.location.hostname) ? 'live.host.qrLocal' : 'live.host.qrHint')}
+              </div>
             </div>
           </div>
           <div className="lobby-head">

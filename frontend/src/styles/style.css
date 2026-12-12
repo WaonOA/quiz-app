@@ -1194,3 +1194,9 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 
 /* A class with its own display must not bring a hidden element back. */
 [hidden] { display: none !important; }
+
+/* ---------- Live lobby: PIN and QR code ---------- */
+.lobby-join { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 56px; }
+.lobby-join > div { min-width: 0; overflow-wrap: anywhere; }
+.lobby-qr { max-width: 240px; display: grid; gap: 8px; }
+.qr-code { display: block; width: 100%; border-radius: var(--radius); }

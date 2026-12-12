@@ -139,6 +139,10 @@ window, an incognito window and a second browser (tabs of one browser share the 
 5. The podium appears. Each student's game is saved as an attempt marked **Live** in *My Attempts*
    and counted in *Statistics*.
 
+The lobby also shows a **QR code**: a phone camera opens the game at once. Phones cannot open `localhost`, so for
+a demo start the frontend with `npm run dev:lan` and open the site on the teacher's computer by the **Network**
+address that Vite prints (same Wi-Fi; Windows may ask to let Node through the firewall).
+
 In the lobby the teacher can switch on **At one's own pace** (players move on by themselves, the teacher sees
 everyone's progress; the score counts the whole quiz) and **Bonuses**: +50 points per correct answer in a row
 (up to +200), and "points ×2" and "50/50" once per game each.
