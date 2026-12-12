@@ -49,6 +49,10 @@ public class Quiz {
     @Column(name = "shuffle_questions", nullable = false, columnDefinition = "boolean default false")
     private boolean shuffleQuestions;
 
+    /** Students may study the questions with their answers as flashcards. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean flashcards;
+
     /** How many attempts one student may start; null means no limit. Live games do not count. */
     @Column(name = "max_attempts")
     private Integer maxAttempts;

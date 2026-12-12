@@ -93,6 +93,7 @@ public class QuizService {
         form.setCategoryId(quiz.getCategory() == null ? null : quiz.getCategory().getId());
         form.setPublicQuiz(quiz.isPublicQuiz());
         form.setShuffleQuestions(quiz.isShuffleQuestions());
+        form.setFlashcards(quiz.isFlashcards());
         form.setMaxAttempts(quiz.getMaxAttempts());
         for (Question question : questionRepository.findWithOptionsByQuizId(quizId)) {
             form.getQuestions().add(questionForm(question));
@@ -184,6 +185,7 @@ public class QuizService {
         quiz.setCategory(category);
         quiz.setPublicQuiz(form.isPublicQuiz());
         quiz.setShuffleQuestions(form.isShuffleQuestions());
+        quiz.setFlashcards(form.isFlashcards());
         quiz.setMaxAttempts(form.getMaxAttempts());
         quiz.setStatus(publish ? QuizStatus.PUBLISHED : QuizStatus.DRAFT);
 
@@ -215,6 +217,7 @@ public class QuizService {
         copy.setCategory(source.getCategory());
         copy.setPublicQuiz(source.isPublicQuiz());
         copy.setShuffleQuestions(source.isShuffleQuestions());
+        copy.setFlashcards(source.isFlashcards());
         copy.setMaxAttempts(source.getMaxAttempts());
         copy.setStatus(QuizStatus.DRAFT);
 
@@ -269,7 +272,7 @@ public class QuizService {
             if (q.getOptions() == null) {
                 q.setOptions(new ArrayList<>());
             }
-            if (q.getType() == QuestionType.OPEN) {
+            if (q.getType() == QuestionType.OPEN || q.getType() == QuestionType.SLIDE) {
                 q.setOptions(new ArrayList<>());
             }
             if (q.isTrueFalse()) {
@@ -546,7 +549,8 @@ public class QuizService {
             return new QuizCardDto(q.getId(), q.getTitle(), q.getDescription(),
                     q.getCategory() == null ? null : q.getCategory().getCode(),
                     q.getCategory() == null ? null : q.getCategory().getName(),
-                    q.getAuthor().getFullName(), s[0], s[1], q.getStatus(), q.isPublicQuiz(), q.getJoinCode());
+                    q.getAuthor().getFullName(), s[0], s[1], q.getStatus(), q.isPublicQuiz(), q.getJoinCode(),
+                    q.isFlashcards());
         }).toList();
     }
 

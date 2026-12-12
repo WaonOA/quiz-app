@@ -4,6 +4,7 @@ import { AuthPage } from '../pages/AuthPage'
 import { ClassesPage } from '../pages/ClassesPage'
 import { ClassPage } from '../pages/ClassPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { FlashcardsPage } from '../pages/FlashcardsPage'
 import { GuestJoinPage } from '../pages/GuestJoinPage'
 import { LiveHostPage } from '../pages/LiveHostPage'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
@@ -36,6 +37,7 @@ export const routes = [
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'classes', element: <ClassesPage /> },
+          { path: 'quizzes/:id/cards', element: <FlashcardsPage /> },
           {
             element: <RequireRole role="TEACHER" />,
             children: [

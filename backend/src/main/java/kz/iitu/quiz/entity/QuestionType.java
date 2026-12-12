@@ -13,11 +13,13 @@ public enum QuestionType {
     /** Every option has a counterpart ({@code matchText}) to be paired with. */
     MATCHING,
     /** One choice without a right answer, not graded. */
-    POLL;
+    POLL,
+    /** Not a question: a lesson slide with a title, a picture and a text (kept in {@code explanation}). */
+    SLIDE;
 
-    /** Open answers and polls have no right answer and do not count in the score. */
+    /** Open answers, polls and slides have no right answer and do not count in the score. */
     public boolean isGraded() {
-        return this != OPEN && this != POLL;
+        return this != OPEN && this != POLL && this != SLIDE;
     }
 
     /** Answered by picking options; the other types are answered with texts. */

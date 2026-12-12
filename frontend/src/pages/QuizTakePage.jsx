@@ -51,7 +51,8 @@ function QuestionScreen({ q }) {
   const multiple = q.type === 'MULTIPLE_CHOICE'
   const trueFalse = q.type === 'TRUE_FALSE'
   const typed = isTextType(q.type)
-  const ready = typed ? textsReady(texts) : selected.length > 0
+  const slide = q.type === 'SLIDE'
+  const ready = slide || (typed ? textsReady(texts) : selected.length > 0)
   const last = q.number === q.total
 
   async function send(answer) {
@@ -75,6 +76,7 @@ function QuestionScreen({ q }) {
   const left = useCountdown(
     q.remainingSeconds,
     () => {
+      if (slide) return
       // Time is over: the answer counts as empty, whatever is selected.
       setTimedOut(true)
       setSelected([])
@@ -145,7 +147,12 @@ function QuestionScreen({ q }) {
       <div className="take-body">
         <div className="take-progress-row">
           <span>{t('quiz.take.questionOf', q.number, q.total)}</span>
-          <span className={`timer${left <= 5 ? ' warning' : ''}`} role="timer" aria-label={t('quiz.take.timeLeft')}>
+          <span
+            hidden={slide}
+            className={`timer${left <= 5 ? ' warning' : ''}`}
+            role="timer"
+            aria-label={t('quiz.take.timeLeft')}
+          >
             <span>{clock(left)}</span> <span className="muted">{t('quiz.take.remaining')}</span>
           </span>
         </div>
@@ -178,11 +185,13 @@ function QuestionScreen({ q }) {
             <div className="question-text" id="question-text">
               {q.text}
             </div>
-            <p className="muted select-hint">
-              {t(typed ? `quiz.take.hint.${q.type}` : multiple ? 'quiz.take.selectAll' : 'quiz.take.selectOne')}
+            {slide && q.body && <p className="slide-body">{q.body}</p>}
+            <p className="muted select-hint" hidden={slide}>
+              {!slide &&
+                t(typed ? `quiz.take.hint.${q.type}` : multiple ? 'quiz.take.selectAll' : 'quiz.take.selectOne')}
             </p>
             {typed && <TextAnswer q={q} texts={texts} onChange={setTexts} disabled={sending || timedOut} />}
-            {!typed && (
+            {!typed && !slide && (
               <div
                 className={`options${trueFalse ? ' options-tf' : ''}`}
                 role={multiple ? 'group' : 'radiogroup'}
@@ -217,7 +226,7 @@ function QuestionScreen({ q }) {
               <div className="answer-hint" aria-live="polite" style={timedOut ? { color: 'var(--error)' } : undefined}>
                 {hint}
               </div>
-              {!typed && <span className="muted small keyboard-hint">{t('quiz.take.keyboardHint')}</span>}
+              {!typed && !slide && <span className="muted small keyboard-hint">{t('quiz.take.keyboardHint')}</span>}
             </div>
             <button
               type="submit"

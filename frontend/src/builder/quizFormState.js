@@ -2,7 +2,7 @@ export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 6
 const DEFAULT_OPTIONS = 4
 /** Fewest answers a question of this type can have (QuestionForm.minOptions on the server). */
-export const minOptions = (type) => (type === 'OPEN' ? 0 : type === 'FILL_BLANK' ? 1 : MIN_OPTIONS)
+export const minOptions = (type) => (type === 'OPEN' || type === 'SLIDE' ? 0 : type === 'FILL_BLANK' ? 1 : MIN_OPTIONS)
 /** Types where the teacher marks which answer is right. */
 export const hasMarkers = (type) => ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'].includes(type)
 /** Stored texts of true/false answers; the page shows them translated. */
@@ -21,6 +21,7 @@ export function emptyForm() {
     categoryId: null,
     publicQuiz: true,
     shuffleQuestions: false,
+    flashcards: false,
     maxAttempts: null,
     questions: [],
   }
@@ -107,14 +108,14 @@ export function changeType(form, i, type) {
       const options = TRUE_FALSE_TEXTS.map((text, j) => ({ id: q.options[j]?.id ?? null, text, correct: false }))
       return { ...q, type, options, correctIndex: firstChecked < 2 ? firstChecked : 0 }
     }
-    if (type === 'OPEN') return { ...q, type, correctIndex: null, options: [] }
+    if (type === 'OPEN' || type === 'SLIDE') return { ...q, type, correctIndex: null, options: [] }
     if (type === 'FILL_BLANK') {
       // The answers that were right stay as the accepted ones.
       const right = q.type === 'TRUE_FALSE' ? [] : q.options.filter((o, j) => checked[j] && o.text.trim() !== '')
       return { ...q, type, correctIndex: null, options: right.length ? right : [blankOption()] }
     }
     let options = q.options
-    if (['TRUE_FALSE', 'OPEN', 'FILL_BLANK'].includes(q.type)) {
+    if (['TRUE_FALSE', 'OPEN', 'SLIDE', 'FILL_BLANK'].includes(q.type)) {
       if (q.type === 'TRUE_FALSE') options = options.map((o) => ({ ...o, text: '' }))
       while (options.length < DEFAULT_OPTIONS) options = [...options, blankOption()]
     }
@@ -127,7 +128,7 @@ export function changeType(form, i, type) {
 
 export function addOption(form, i) {
   return updateQuestion(form, i, (q) =>
-    ['TRUE_FALSE', 'OPEN'].includes(q.type) || q.options.length >= MAX_OPTIONS
+    ['TRUE_FALSE', 'OPEN', 'SLIDE'].includes(q.type) || q.options.length >= MAX_OPTIONS
       ? q
       : { ...q, options: [...q.options, blankOption()] },
   )

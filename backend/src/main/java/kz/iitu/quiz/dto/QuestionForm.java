@@ -29,7 +29,7 @@ public class QuestionForm {
     @Size(max = 1000, message = "{validation.questionText.tooLong}")
     private String text;
 
-    /** Optional; students see it in the review after the attempt. */
+    /** Optional; students see it in the review after the attempt. The text of a slide, shown at once. */
     @Size(max = 1000, message = "{validation.explanation.tooLong}")
     private String explanation;
 
@@ -68,7 +68,7 @@ public class QuestionForm {
 
     /** How many options a question of this type needs at least. */
     public static int minOptions(QuestionType type) {
-        return type == QuestionType.OPEN ? 0 : type == QuestionType.FILL_BLANK ? 1 : MIN_OPTIONS;
+        return type == QuestionType.OPEN || type == QuestionType.SLIDE ? 0 : type == QuestionType.FILL_BLANK ? 1 : MIN_OPTIONS;
     }
 
     public static QuestionForm empty() {

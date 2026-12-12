@@ -27,7 +27,7 @@ final class QuestionPresenter {
         List<AnswerOption> options = question.getOptions();
         return switch (question.getType()) {
             // The options of a typed question are its accepted answers: never sent.
-            case FILL_BLANK, OPEN -> new Shown(List.of(), List.of());
+            case FILL_BLANK, OPEN, SLIDE -> new Shown(List.of(), List.of());
             case ORDERING -> new Shown(numbered(mixed(options.stream().map(AnswerOption::getText).toList(), seed)),
                     List.of());
             case MATCHING -> new Shown(views(options),
@@ -45,6 +45,11 @@ final class QuestionPresenter {
                 yield new Shown(relabelled, List.of());
             }
         };
+    }
+
+    /** The text of a slide; the explanation of a real question is only shown after the answer. */
+    static String body(Question question) {
+        return question.getType() == QuestionType.SLIDE ? question.getExplanation() : null;
     }
 
     private static List<OptionView> views(List<AnswerOption> options) {

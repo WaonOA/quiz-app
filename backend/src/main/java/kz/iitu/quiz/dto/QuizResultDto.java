@@ -14,6 +14,7 @@ public record QuizResultDto(Long attemptId,
                             int incorrectCount,
                             long timeSpentSeconds,
                             boolean live,
+                            boolean flashcards,
                             List<Item> items) {
 
     public String timeSpentLabel() {

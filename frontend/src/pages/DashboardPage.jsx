@@ -278,9 +278,16 @@ function Catalog({ isStudent }) {
                 <>
                   <span className="muted small">{t('dashboard.catalog.by', quiz.authorName)}</span>
                   {isStudent && (
-                    <Link className="btn btn-primary btn-sm" to={`/quizzes/${quiz.id}/take`}>
-                      {t('dashboard.catalog.start')}
-                    </Link>
+                    <div className="row">
+                      {quiz.flashcards && (
+                        <Link className="btn btn-secondary btn-sm" to={`/quizzes/${quiz.id}/cards`}>
+                          {t('cards.title')}
+                        </Link>
+                      )}
+                      <Link className="btn btn-primary btn-sm" to={`/quizzes/${quiz.id}/take`}>
+                        {t('dashboard.catalog.start')}
+                      </Link>
+                    </div>
                   )}
                 </>
               }

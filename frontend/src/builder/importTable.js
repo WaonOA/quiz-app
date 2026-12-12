@@ -66,7 +66,7 @@ export function rowsToQuestions(rows, types) {
     if (!text) return fail('text')
     if (!type) return fail('type', row[TYPE])
     const trueFalse = type === 'TRUE_FALSE'
-    const texts = trueFalse ? TRUE_FALSE_TEXTS : type === 'OPEN' ? [] : answers
+    const texts = trueFalse ? TRUE_FALSE_TEXTS : minOptions(type) === 0 ? [] : answers
     if (texts.length < minOptions(type)) return fail('answers')
     const marked = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'].includes(type)
     if (marked && (correct.length === 0 || correct.some((n) => n < 0 || n >= texts.length))) return fail('correct')

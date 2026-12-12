@@ -18,6 +18,19 @@ export function ConnectionBadge({ status }) {
   )
 }
 
+/** A lesson slide between the questions. */
+export function Slide({ q }) {
+  const { t } = useI18n()
+  return (
+    <>
+      <div className="muted">{counterText(t, q)}</div>
+      <h1 className="live-question-text">{q.text}</h1>
+      {q.imageUrl && <img className="question-image" src={q.imageUrl} alt={t('quiz.take.imageAlt')} />}
+      {q.body && <p className="slide-body">{q.body}</p>}
+    </>
+  )
+}
+
 export function SoundButton() {
   const { t } = useI18n()
   const [on, setOn] = useState(isSoundOn)

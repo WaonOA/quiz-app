@@ -207,6 +207,19 @@ function Builder({ quizId, quiz, initial }) {
                   <p className="muted small toggle-hint">{t('quiz.builder.shuffle.hint')}</p>
                 </div>
                 <div className="form-group">
+                  <span className="label">{t('cards.title')}</span>
+                  <label className="toggle">
+                    <input
+                      type="checkbox"
+                      checked={!!form.flashcards}
+                      onChange={(e) => set({ flashcards: e.target.checked })}
+                    />
+                    <span className="toggle-track" />
+                    <span>{t('quiz.builder.cards')}</span>
+                  </label>
+                  <p className="muted small toggle-hint">{t('quiz.builder.cards.hint')}</p>
+                </div>
+                <div className="form-group">
                   <label htmlFor="maxAttempts">{t('quiz.builder.maxAttempts')}</label>
                   <input
                     id="maxAttempts"

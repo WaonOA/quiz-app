@@ -15,6 +15,7 @@ const HINTS = {
   MATCHING: 'quiz.builder.js.hintMatching',
   OPEN: 'quiz.builder.js.hintOpen',
   POLL: 'quiz.builder.js.hintPoll',
+  SLIDE: 'quiz.builder.js.hintSlide',
 }
 
 export function QuestionEditor({ question: q, index: i, errors, imageError, onImageError, actions }) {
@@ -22,6 +23,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
   const p = `questions[${i}]`
   const err = (path) => errors[`${p}.${path}`]
   const trueFalse = q.type === 'TRUE_FALSE'
+  const slide = q.type === 'SLIDE'
   const multiple = q.type === 'MULTIPLE_CHOICE'
   const markers = hasMarkers(q.type)
   const isRight = (o, j) => markers && (multiple ? o.correct : q.correctIndex === j)
@@ -82,8 +84,8 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
           className={`textarea${err('text') ? ' is-invalid' : ''}`}
           rows={2}
           maxLength={1000}
-          placeholder={t('quiz.builder.questionText')}
-          aria-label={t('quiz.builder.questionText')}
+          placeholder={t(slide ? 'quiz.builder.slideTitle' : 'quiz.builder.questionText')}
+          aria-label={t(slide ? 'quiz.builder.slideTitle' : 'quiz.builder.questionText')}
           value={q.text}
           onChange={(e) => actions.change({ text: e.target.value })}
         />
@@ -112,7 +114,11 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
       </div>
 
       <span className="label">
-        <span>{t('quiz.builder.answers')}</span> <span className="muted small">— {t(HINTS[q.type])}</span>
+        {!slide && <span>{t('quiz.builder.answers')}</span>}{' '}
+        <span className="muted small">
+          {slide ? '' : '— '}
+          {t(HINTS[q.type])}
+        </span>
       </span>
       <div className="option-list">
         {q.options.map((o, j) => {
@@ -170,7 +176,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
           )
         })}
       </div>
-      {!trueFalse && q.type !== 'OPEN' && (
+      {!trueFalse && minOptions(q.type) > 0 && (
         <button
           type="button"
           className="btn btn-secondary btn-sm"
@@ -184,20 +190,22 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
       <FieldError error={err('options')} />
 
       <div className="form-group explanation-field">
-        <label htmlFor={`explanation-${q.key}`}>{t('quiz.builder.explanation')}</label>
+        <label htmlFor={`explanation-${q.key}`}>
+          {t(slide ? 'quiz.builder.slideText' : 'quiz.builder.explanation')}
+        </label>
         <textarea
           id={`explanation-${q.key}`}
           className={`textarea${err('explanation') ? ' is-invalid' : ''}`}
-          rows={2}
+          rows={slide ? 6 : 2}
           maxLength={1000}
-          placeholder={t('quiz.builder.explanation.placeholder')}
+          placeholder={slide ? '' : t('quiz.builder.explanation.placeholder')}
           value={q.explanation ?? ''}
           onChange={(e) => actions.change({ explanation: e.target.value })}
         />
         <FieldError error={err('explanation')} />
       </div>
 
-      <div className="timer-input" style={{ marginTop: 12 }}>
+      <div className="timer-input" style={{ marginTop: 12 }} hidden={slide}>
         <span className="muted small">{t('quiz.builder.timeLimit')}</span>
         <input
           className={`input${err('timeLimitSeconds') ? ' is-invalid' : ''}`}

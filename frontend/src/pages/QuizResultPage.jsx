@@ -37,6 +37,11 @@ export function QuizResultPage() {
           <Link className="btn btn-primary btn-block" to={`/quizzes/${result.quizId}/take`}>
             {t('result.retry')}
           </Link>
+          {result.flashcards && (
+            <Link className="btn btn-secondary btn-block" to={`/quizzes/${result.quizId}/cards`}>
+              {t('cards.title')}
+            </Link>
+          )}
           <Link className="btn btn-secondary btn-block" to="/dashboard">
             {t('common.backToDashboard')}
           </Link>

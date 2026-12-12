@@ -229,7 +229,7 @@ public class LiveSessionService {
         locked(sessionId, out -> {
             LiveSession session = load(sessionId);
             requireHost(session, hostId);
-            if (session.getStatus() != LiveStatus.REVEAL) {
+            if (session.getStatus() != LiveStatus.REVEAL && !onSlide(session)) {
                 throw new LiveException("live.error.questionRunning");
             }
             int next = session.getCurrentQuestionIndex() + 1;
@@ -246,7 +246,7 @@ public class LiveSessionService {
         locked(sessionId, out -> {
             LiveSession session = load(sessionId);
             requireHost(session, hostId);
-            if (session.getStatus() != LiveStatus.QUESTION || session.isSelfPaced()) {
+            if (session.getStatus() != LiveStatus.QUESTION || session.isSelfPaced() || onSlide(session)) {
                 throw new LiveException("live.error.noQuestion");
             }
             reveal(session, out);
@@ -259,7 +259,7 @@ public class LiveSessionService {
         locked(sessionId, out -> {
             LiveSession session = load(sessionId);
             requireHost(session, hostId);
-            boolean lastRevealed = session.getStatus() == LiveStatus.REVEAL
+            boolean lastRevealed = (session.getStatus() == LiveStatus.REVEAL || onSlide(session))
                     && session.getCurrentQuestionIndex() == questions(session).size() - 1;
             if (!lastRevealed) {
                 throw new LiveException("live.error.finishTooEarly");
@@ -299,6 +299,9 @@ public class LiveSessionService {
                 throw new LiveException("live.error.answersClosed");
             }
             Question question = questions.get(index);
+            if (question.getType() == QuestionType.SLIDE) {
+                throw new LiveException("live.error.answersClosed");
+            }
             if (!question.getId().equals(questionId)) {
                 throw new LiveException("live.error.staleQuestion");
             }
@@ -425,7 +428,7 @@ public class LiveSessionService {
             if (index >= questions.size()) {
                 return null;
             }
-            if (!p.isQuestionClosed()) {
+            if (!p.isQuestionClosed() && questions.get(index).getType() != QuestionType.SLIDE) {
                 long elapsed = Duration.between(p.getQuestionStartedAt(), Instant.now(clock)).toMillis();
                 if (elapsed >= questions.get(index).getTimeLimitSeconds() * 1000L - EARLY_CLOSE_MS) {
                     closeQuestion(session, p, questions, null, out);
@@ -457,7 +460,8 @@ public class LiveSessionService {
                 }
             }
             // The in-memory timer is lost if the server restarted: close an overdue question now.
-            if (session.getStatus() == LiveStatus.QUESTION && !session.isSelfPaced() && isOverdue(session)) {
+            if (session.getStatus() == LiveStatus.QUESTION && !session.isSelfPaced() && !onSlide(session)
+                    && isOverdue(session)) {
                 reveal(session, out);
             }
             out.toUser(user.getUsername(), STATE, state(session, user));
@@ -478,8 +482,18 @@ public class LiveSessionService {
         Long id = session.getId();
         out.broadcast(id, "question", questionMessage(id, question, index, questions.size(), started));
         out.broadcast(id, "progress", new ProgressMessage(question.getId(), 0, participantRepository.countEligible(id, index)));
+        if (question.getType() == QuestionType.SLIDE) {
+            out.after(() -> cancelTimer(id)); // the host moves on when everyone has read it
+            return;
+        }
         Instant closeAt = started.plusMillis(question.getTimeLimitSeconds() * 1000L + ANSWER_GRACE_MS);
         out.after(() -> scheduleReveal(id, index, closeAt));
+    }
+
+    /** The host is showing a slide: nothing to answer or reveal. */
+    private boolean onSlide(LiveSession session) {
+        return session.getStatus() == LiveStatus.QUESTION && !session.isSelfPaced()
+                && questions(session).get(session.getCurrentQuestionIndex()).getType() == QuestionType.SLIDE;
     }
 
     private void startPaced(LiveSession session, Outbox out) {
@@ -596,6 +610,9 @@ public class LiveSessionService {
         long spentMs = 0;
         for (int i = from; i <= to; i++) {
             Question q = questions.get(i);
+            if (q.getType() == QuestionType.SLIDE) {
+                continue;
+            }
             LiveAnswer a = answers.get(q.getId());
             if (a != null) {
                 attempt.addAnswer(new AttemptAnswer(q, a.getSelectedOptions(), a.getTextAnswer(), a.isCorrect()));
@@ -797,7 +814,7 @@ public class LiveSessionService {
                 .map(o -> new OptionDto(o.id(), o.letter(), o.text()))
                 .toList();
         long start = startedAt == null ? 0 : startedAt.toEpochMilli();
-        return new QuestionMessage(q.getId(), index, total, q.getText(), q.getType().name(),
+        return new QuestionMessage(q.getId(), index, total, q.getText(), QuestionPresenter.body(q), q.getType().name(),
                 q.getImageUrl(), options, shown.matches(), q.getTimeLimitSeconds(), start, Instant.now(clock).toEpochMilli());
     }
 

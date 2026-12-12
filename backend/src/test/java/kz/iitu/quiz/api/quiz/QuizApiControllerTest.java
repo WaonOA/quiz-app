@@ -423,4 +423,40 @@ class QuizApiControllerTest {
                 .andExpect(jsonPath("$.form.questions[0].imageUrl").value(org.hamcrest.Matchers.startsWith("/uploads/")))
                 .andExpect(jsonPath("$.form.questions[0].imageUrl").value(org.hamcrest.Matchers.not(image)));
     }
+
+    @Test
+    void aLessonWithASlideIsTakenAndStudiedWithCards() throws Exception {
+        String author = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String json = quizJson(categoryId(author), 1).replace("\"questions\":[",
+                "\"questions\":[{\"type\":\"SLIDE\",\"text\":\"Intro\",\"explanation\":\"Read first\",\"timeLimitSeconds\":30,\"options\":[]},");
+        int closed = publish(author, json);
+        int open = publish(author, json.replace("\"publicQuiz\":true", "\"publicQuiz\":true,\"flashcards\":true"));
+        String student = ApiTestSupport.registerBearer(mvc, "STUDENT");
+        mvc.perform(get("/api/v1/quizzes/" + closed + "/cards").header("Authorization", student))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("error.quiz.noCards"));
+        mvc.perform(get("/api/v1/quizzes/" + closed + "/cards").header("Authorization", author)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/quizzes/" + open + "/cards").header("Authorization", student))
+                .andExpect(jsonPath("$.cards.length()").value(1))
+                .andExpect(jsonPath("$.cards[0].answers.length()").value(1));
+
+        String take = mvc.perform(get("/api/v1/quizzes/" + open + "/take").header("Authorization", student))
+                .andExpect(jsonPath("$.question.type").value("SLIDE"))
+                .andExpect(jsonPath("$.question.body").value("Read first"))
+                .andReturn().getResponse().getContentAsString();
+        int attemptId = JsonPath.read(take, "$.question.attemptId");
+        int slideId = JsonPath.read(take, "$.question.questionId");
+        mvc.perform(post("/api/v1/quizzes/" + open + "/take").header("Authorization", student)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"attemptId\":" + attemptId + ",\"questionId\":" + slideId + ",\"optionIds\":[]}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/quizzes/" + open + "/take").header("Authorization", student))
+                .andExpect(jsonPath("$.question.type").value("SINGLE_CHOICE"))
+                .andExpect(jsonPath("$.question.body").isEmpty());
+    }
+
+    private int publish(String author, String json) throws Exception {
+        return JsonPath.read(mvc.perform(multipart("/api/v1/quizzes").file(quizPart(json)).param("publish", "true")
+                        .header("Authorization", author)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+    }
 }

@@ -279,6 +279,27 @@ class LiveSessionServiceTest {
         assertThat(participant.getScore()).isEqualTo(875);
     }
 
+    // ---------------------------------------------------------------- slides
+
+    @Test
+    void theHostMovesOnFromASlideWithoutARevealAndItIsNotScored() {
+        Question slide = new Question(QuestionType.SLIDE, "Rules", 20, 0);
+        slide.setId(90L);
+        slide.setExplanation("Read this");
+        when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(slide, question));
+
+        assertThatThrownBy(() -> service.answer(7L, student, 90L, null, List.of("ok"))).isInstanceOf(LiveException.class);
+        assertThatThrownBy(() -> service.revealNow(7L, 1L)).isInstanceOf(LiveException.class);
+        service.next(7L, 1L);
+        assertThat(session.getCurrentQuestionIndex()).isEqualTo(1);
+
+        when(answerRepository.findAllInSession(7L)).thenReturn(List.of());
+        service.end(7L, 1L);
+        ArgumentCaptor<Attempt> attempt = ArgumentCaptor.forClass(Attempt.class);
+        verify(attemptRepository).save(attempt.capture());
+        assertThat(attempt.getValue().getAnswers()).hasSize(1);
+    }
+
     // ---------------------------------------------------------------- roles
 
     @Test

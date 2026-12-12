@@ -52,6 +52,9 @@ public final class AnswerChecker {
 
     /** Evaluates an answer to any question type. Input that does not fit the question counts as no answer. */
     public static Given evaluate(Question question, Collection<Long> optionIds, List<String> texts) {
+        if (question.getType() == QuestionType.SLIDE) {
+            return Given.NOTHING;
+        }
         if (question.getType().isChoice()) {
             Set<AnswerOption> selected = resolve(question, optionIds);
             if (question.getType() == QuestionType.POLL && selected.size() != 1) {

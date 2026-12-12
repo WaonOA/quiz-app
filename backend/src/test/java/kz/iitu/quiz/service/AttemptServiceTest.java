@@ -233,4 +233,20 @@ class AttemptServiceTest {
         assertThat(shown.questionId()).isEqualTo(AttemptService.questionOrder(quiz, List.of(q1, q2), 1L).get(0).getId());
         assertThat(shown.options()).extracting(kz.iitu.quiz.dto.OptionView::letter).containsExactly("A", "B", "C", "D");
     }
+
+    @Test
+    void shufflingKeepsSlidesBeforeTheQuestionsTheyIntroduce() {
+        Quiz quiz = new Quiz();
+        quiz.setShuffleQuestions(true);
+        java.util.List<Question> questions = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            questions.add(new Question(i % 5 == 0 ? QuestionType.SLIDE : QuestionType.OPEN, "q" + i, 20, i));
+        }
+        for (long attempt = 1; attempt < 20; attempt++) {
+            java.util.List<Question> order = AttemptService.questionOrder(quiz, questions, attempt);
+            assertThat(order.get(0)).isSameAs(questions.get(0));
+            assertThat(order.get(5)).isSameAs(questions.get(5));
+            assertThat(order.subList(1, 5)).containsExactlyInAnyOrderElementsOf(questions.subList(1, 5));
+        }
+    }
 }

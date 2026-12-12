@@ -10,6 +10,7 @@ import {
   counterText,
   Leaderboard,
   Podium,
+  Slide,
   SoundButton,
   useOptionText,
   useTicking,
@@ -66,9 +67,9 @@ function HostGame({ info }) {
   const [selfPaced, setSelfPaced] = useState(false)
   const [bonuses, setBonuses] = useState(true)
   const joinLink = `${window.location.origin}/join?pin=${info.pin}`
-  const { left, total } = useLiveCountdown(s.screen === 'QUESTION' ? s.question : null)
+  const { left, total } = useLiveCountdown(s.screen === 'QUESTION' && s.question?.type !== 'SLIDE' ? s.question : null)
   const q = s.question
-  useTicking(left, s.screen === 'QUESTION')
+  useTicking(left, s.screen === 'QUESTION' && q?.type !== 'SLIDE')
   const sound = { QUESTION: 'start', REVEAL: 'reveal', FINISHED: 'finish' }[s.screen]
   useEffect(() => {
     if (sound) play(sound)
@@ -145,7 +146,24 @@ function HostGame({ info }) {
         </section>
       )}
 
-      {s.screen === 'QUESTION' && q && (
+      {s.screen === 'QUESTION' && q?.type === 'SLIDE' && (
+        <section className="live-screen">
+          <Slide q={q} />
+          <div className="live-actions">
+            {endButton}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={s.busy}
+              onClick={() => command(q.index === q.total - 1 ? 'finish' : 'next')}
+            >
+              {t(q.index === q.total - 1 ? 'live.js.finish' : 'quiz.take.next')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {s.screen === 'QUESTION' && q && q.type !== 'SLIDE' && (
         <section className="live-screen">
           <div className="live-q-head">
             <span className="muted">{counterText(t, q)}</span>

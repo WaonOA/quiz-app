@@ -54,13 +54,7 @@ public class AttemptService {
                 .orElse(null);
         List<Question> questions = questionRepository.findWithOptionsByQuizId(quizId);
         if (attempt == null) {
-            boolean allowed = quiz.isPublicQuiz()
-                    || Objects.equals(quiz.getJoinCode(), code)
-                    || attemptRepository.existsByQuizIdAndStudentId(quizId, studentId)
-                    || assignmentRepository.isOpenFor(quizId, studentId, now());
-            if (!allowed) {
-                throw new AccessDeniedException("error.quiz.private");
-            }
+            requireAccess(quiz, studentId, code);
             if (questions.isEmpty()) {
                 throw new ConflictException("error.quiz.noQuestions");
             }
@@ -71,6 +65,42 @@ public class AttemptService {
             attempt = attemptRepository.save(new Attempt(quiz, userRepository.getReferenceById(studentId), now()));
         }
         return nextState(attempt, quiz, questionOrder(quiz, questions, attempt.getId()));
+    }
+
+    private void requireAccess(Quiz quiz, Long studentId, String code) {
+        boolean allowed = quiz.isPublicQuiz()
+                || Objects.equals(quiz.getJoinCode(), code)
+                || attemptRepository.existsByQuizIdAndStudentId(quiz.getId(), studentId)
+                || assignmentRepository.isOpenFor(quiz.getId(), studentId, now());
+        if (!allowed) {
+            throw new AccessDeniedException("error.quiz.private");
+        }
+    }
+
+    /**
+     * Flashcards: the graded questions with their answers. For a student only if the author allows it, because
+     * the answers are open; the author always sees them.
+     */
+    @Transactional(readOnly = true)
+    public FlashcardsDto flashcards(Long quizId, Long userId) {
+        Quiz quiz = quizRepository.findById(quizId).orElseThrow(() -> new NotFoundException("error.quiz.notFound"));
+        if (!Objects.equals(quiz.getAuthor().getId(), userId)) {
+            if (!quiz.isPublished()) {
+                throw new NotFoundException("error.quiz.notPublished");
+            }
+            if (!quiz.isFlashcards()) {
+                throw new AccessDeniedException("error.quiz.noCards");
+            }
+            requireAccess(quiz, userId, null);
+        }
+        List<FlashcardsDto.Card> cards = questionRepository.findWithOptionsByQuizId(quizId).stream()
+                .filter(q -> q.getType().isGraded())
+                .map(q -> new FlashcardsDto.Card(q.getId(), q.getType(), q.getText(), q.getImageUrl(),
+                        q.getType().isChoice() ? q.getOptions().stream().filter(AnswerOption::isCorrect)
+                                .map(AttemptService::view).toList() : List.of(),
+                        QuestionPresenter.solution(q), q.getExplanation()))
+                .toList();
+        return new FlashcardsDto(quizId, quiz.getTitle(), cards);
     }
 
     /** Records the answer to the current question (or an empty answer if the time ran out). */
@@ -138,6 +168,7 @@ public class AttemptService {
                 attempt.getId() * 31 + current.getId());
         return TakeState.question(new TakeQuestionDto(attempt.getId(), quiz.getId(), quiz.getTitle(),
                 current.getId(), answered.size() + 1, questions.size(), current.getType(), current.getText(),
+                QuestionPresenter.body(current),
                 current.getImageUrl(), shown.options(), shown.matches(), current.getTimeLimitSeconds(), remaining));
     }
 
@@ -174,6 +205,9 @@ public class AttemptService {
     }
 
     private boolean isExpired(Attempt attempt, Question question) {
+        if (question.getType() == QuestionType.SLIDE) {
+            return false; // read for as long as needed
+        }
         long elapsed = Duration.between(attempt.getCurrentQuestionStartedAt(), now()).toSeconds();
         return elapsed > question.getTimeLimitSeconds() + GRACE_SECONDS;
     }
@@ -186,8 +220,16 @@ public class AttemptService {
         if (!quiz.isShuffleQuestions()) {
             return questions;
         }
+        // A slide explains the questions after it: they are mixed only among themselves.
         List<Question> shuffled = new ArrayList<>(questions);
-        Collections.shuffle(shuffled, new Random(attemptId));
+        Random random = new Random(attemptId);
+        int from = 0;
+        for (int i = 0; i <= shuffled.size(); i++) {
+            if (i == shuffled.size() || shuffled.get(i).getType() == QuestionType.SLIDE) {
+                Collections.shuffle(shuffled.subList(from, i), random);
+                from = i + 1;
+            }
+        }
         return shuffled;
     }
 
@@ -227,8 +269,8 @@ public class AttemptService {
         int number = 1;
         for (Question question : questionRepository.findWithOptionsByQuizId(quiz.getId())) {
             AttemptAnswer answer = byQuestion.get(question.getId());
-            if (answer == null) {
-                continue; // question added after this attempt was made
+            if (answer == null || question.getType() == QuestionType.SLIDE) {
+                continue; // added after this attempt was made, or nothing to review
             }
             List<OptionView> correct = !question.getType().isChoice() ? List.of()
                     : question.getOptions().stream().filter(AnswerOption::isCorrect)
@@ -245,7 +287,7 @@ public class AttemptService {
                 quiz.getCategory() == null ? null : quiz.getCategory().getName(),
                 attempt.getScorePercent() == null ? 0 : attempt.getScorePercent(),
                 attempt.getCorrectCount(), attempt.getIncorrectCount(), attempt.getTimeSpentSeconds(),
-                attempt.isLive(), items);
+                attempt.isLive(), quiz.isFlashcards(), items);
     }
 
     @Transactional(readOnly = true)

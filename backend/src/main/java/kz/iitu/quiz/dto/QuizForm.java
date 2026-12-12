@@ -29,6 +29,9 @@ public class QuizForm {
     /** Each attempt gets its own order of questions and answers. */
     private boolean shuffleQuestions;
 
+    /** Students may open the questions with their answers as flashcards. */
+    private boolean flashcards;
+
     /** Attempts one student may start; empty means no limit. */
     @Min(value = 1, message = "{validation.maxAttempts.range}")
     @Max(value = 100, message = "{validation.maxAttempts.range}")

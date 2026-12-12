@@ -37,7 +37,8 @@ public interface AttemptAnswerRepository extends JpaRepository<AttemptAnswer, Lo
             join aa.question q
             join aa.attempt a
             where a.quiz.id = :quizId and a.completed = true and a.startedAt >= :from
-              and q.type not in (kz.iitu.quiz.entity.QuestionType.OPEN, kz.iitu.quiz.entity.QuestionType.POLL)
+              and q.type not in (kz.iitu.quiz.entity.QuestionType.OPEN, kz.iitu.quiz.entity.QuestionType.POLL,
+                                 kz.iitu.quiz.entity.QuestionType.SLIDE)
             group by q.id, q.text, q.type
             order by sum(case when aa.correct = true then 1 else 0 end) * 1.0 / count(aa) asc, q.id asc
             """)

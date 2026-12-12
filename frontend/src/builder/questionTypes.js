@@ -8,4 +8,5 @@ export const QUESTION_TYPES = [
   'MATCHING',
   'OPEN',
   'POLL',
+  'SLIDE',
 ]

@@ -12,7 +12,8 @@ public record QuizCardDto(Long id,
                           long durationSeconds,
                           QuizStatus status,
                           boolean publicQuiz,
-                          String joinCode) {
+                          String joinCode,
+                          boolean flashcards) {
 
     public boolean published() {
         return status == QuizStatus.PUBLISHED;

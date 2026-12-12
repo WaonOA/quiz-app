@@ -10,6 +10,7 @@ import {
   ConnectionBadge,
   counterText,
   Podium,
+  Slide,
   SoundButton,
   useOptionText,
   useTicking,
@@ -71,13 +72,16 @@ function PlayerGame({ info }) {
     (sendNow) => sendNow(`/app/live/${id}/join`),
   )
 
-  const { left, total } = useLiveCountdown(s.screen === 'QUESTION' ? s.question : null, () => {
-    // At one's own pace nobody else closes the question.
-    if (stateRef.current.selfPaced && !stateRef.current.answered) send(`/app/live/${id}/advance`)
-    dispatch({ type: 'timeUp' })
-  })
+  const { left, total } = useLiveCountdown(
+    s.screen === 'QUESTION' && s.question?.type !== 'SLIDE' ? s.question : null,
+    () => {
+      // At one's own pace nobody else closes the question.
+      if (stateRef.current.selfPaced && !stateRef.current.answered) send(`/app/live/${id}/advance`)
+      dispatch({ type: 'timeUp' })
+    },
+  )
 
-  useTicking(left, s.screen === 'QUESTION' && !s.answered)
+  useTicking(left, s.screen === 'QUESTION' && s.question?.type !== 'SLIDE' && !s.answered)
   const outcome = s.personal?.graded === false || s.personal?.eligible === false ? null : s.personal
   useEffect(() => {
     if (outcome) play(outcome.correct ? 'correct' : 'wrong')
@@ -199,7 +203,22 @@ function PlayerGame({ info }) {
         </section>
       )}
 
-      {s.screen === 'QUESTION' && q && (
+      {s.screen === 'QUESTION' && q?.type === 'SLIDE' && (
+        <section className="live-screen">
+          <Slide q={q} />
+          {s.selfPaced ? (
+            <button type="button" className="btn btn-primary btn-block" onClick={advance}>
+              {t(q.index === q.total - 1 ? 'live.js.finish' : 'quiz.take.next')}
+            </button>
+          ) : (
+            <p className="muted center">
+              <span className="spinner" aria-hidden="true" /> <span>{t('live.player.waitingNext')}</span>
+            </p>
+          )}
+        </section>
+      )}
+
+      {s.screen === 'QUESTION' && q && q.type !== 'SLIDE' && (
         <section className="live-screen">
           <div className="live-q-head">
             <span className="muted">{counterText(t, q)}</span>
