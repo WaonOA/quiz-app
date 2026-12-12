@@ -107,7 +107,7 @@ class LiveSessionServiceTest {
 
     @Test
     void correctAnswerScoresByServerMeasuredTime() {
-        service.answer(7L, student, 100L, List.of(102L));
+        service.answer(7L, student, 100L, List.of(102L), null);
 
         ArgumentCaptor<LiveAnswer> saved = ArgumentCaptor.forClass(LiveAnswer.class);
         verify(answerRepository).save(saved.capture());
@@ -122,7 +122,7 @@ class LiveSessionServiceTest {
 
     @Test
     void wrongAnswerScoresZero() {
-        service.answer(7L, student, 100L, List.of(101L));
+        service.answer(7L, student, 100L, List.of(101L), null);
 
         ArgumentCaptor<LiveAnswer> saved = ArgumentCaptor.forClass(LiveAnswer.class);
         verify(answerRepository).save(saved.capture());
@@ -135,7 +135,7 @@ class LiveSessionServiceTest {
     void secondAnswerToTheSameQuestionIsRejected() {
         when(answerRepository.existsByParticipantIdAndQuestionId(50L, 100L)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L)))
+        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L), null))
                 .isInstanceOf(LiveException.class).hasMessage("live.error.alreadyAnswered");
         verify(answerRepository, never()).save(any());
     }
@@ -144,7 +144,7 @@ class LiveSessionServiceTest {
     void answerAfterTheTimerIsRejected() {
         session.setQuestionStartedAt(NOW.minusSeconds(21)); // limit 20 s + 0.5 s grace
 
-        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L)))
+        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L), null))
                 .isInstanceOf(LiveException.class).hasMessage("live.error.timeUp");
         verify(answerRepository, never()).save(any());
     }
@@ -153,7 +153,7 @@ class LiveSessionServiceTest {
     void answerOutsideQuestionStateIsRejected() {
         session.setStatus(LiveStatus.REVEAL);
 
-        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L)))
+        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L), null))
                 .isInstanceOf(LiveException.class);
         verify(answerRepository, never()).save(any());
     }
@@ -162,9 +162,9 @@ class LiveSessionServiceTest {
     void lastAnswerRevealsImmediately() {
         when(participantRepository.countEligible(7L, 0)).thenReturn(1L);
         when(answerRepository.findForQuestion(7L, 100L)).thenAnswer(inv -> List.of(
-                new LiveAnswer(participant, question, java.util.Set.of(question.getOptions().get(1)), true, 5000, 875)));
+                new LiveAnswer(participant, question, java.util.Set.of(question.getOptions().get(1)), null, true, 5000, 875)));
 
-        service.answer(7L, student, 100L, List.of(102L));
+        service.answer(7L, student, 100L, List.of(102L), null);
 
         assertThat(session.getStatus()).isEqualTo(LiveStatus.REVEAL);
         ArgumentCaptor<Object> reveal = ArgumentCaptor.forClass(Object.class);
@@ -190,7 +190,7 @@ class LiveSessionServiceTest {
 
     @Test
     void teacherCannotAnswer() {
-        assertThatThrownBy(() -> service.answer(7L, teacher, 100L, List.of(102L)))
+        assertThatThrownBy(() -> service.answer(7L, teacher, 100L, List.of(102L), null))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

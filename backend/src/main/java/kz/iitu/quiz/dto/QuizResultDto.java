@@ -20,18 +20,21 @@ public record QuizResultDto(Long attemptId,
         return Durations.clock(timeSpentSeconds);
     }
 
-    /** One reviewed question; answers are rendered as "B. Paris" (or a translated True / False). */
+    /** One reviewed question; answers are rendered as "B. Paris" (or a translated True / False), other types fill the texts. */
     public record Item(int number,
                        QuestionType type,
                        String questionText,
                        String imageUrl,
                        List<OptionView> selectedAnswers,
                        List<OptionView> correctAnswers,
+                       List<String> givenTexts,
+                       List<String> correctTexts,
+                       boolean graded,
                        boolean correct,
                        String explanation) {
 
         public boolean timedOut() {
-            return selectedAnswers.isEmpty();
+            return selectedAnswers.isEmpty() && givenTexts.isEmpty();
         }
 
         public boolean multiple() {

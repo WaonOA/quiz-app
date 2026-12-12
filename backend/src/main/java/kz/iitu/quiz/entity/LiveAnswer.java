@@ -34,6 +34,10 @@ public class LiveAnswer {
             inverseJoinColumns = @JoinColumn(name = "answer_option_id"))
     private Set<AnswerOption> selectedOptions = new HashSet<>();
 
+    /** Answer given as text: typed, or the chosen order / pairs with one item per line. */
+    @Column(length = 4000)
+    private String textAnswer;
+
     @Column(nullable = false)
     private boolean correct;
 
@@ -44,10 +48,11 @@ public class LiveAnswer {
     private int pointsAwarded;
 
     public LiveAnswer(LiveParticipant participant, Question question, Set<AnswerOption> selectedOptions,
-                      boolean correct, long responseTimeMs, int pointsAwarded) {
+                      String textAnswer, boolean correct, long responseTimeMs, int pointsAwarded) {
         this.participant = participant;
         this.question = question;
         this.selectedOptions = new HashSet<>(selectedOptions);
+        this.textAnswer = textAnswer;
         this.correct = correct;
         this.responseTimeMs = responseTimeMs;
         this.pointsAwarded = pointsAwarded;

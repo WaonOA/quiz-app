@@ -1,6 +1,10 @@
 export const MIN_OPTIONS = 2
 export const MAX_OPTIONS = 6
 const DEFAULT_OPTIONS = 4
+/** Fewest answers a question of this type can have (QuestionForm.minOptions on the server). */
+export const minOptions = (type) => (type === 'OPEN' ? 0 : type === 'FILL_BLANK' ? 1 : MIN_OPTIONS)
+/** Types where the teacher marks which answer is right. */
+export const hasMarkers = (type) => ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'].includes(type)
 /** Stored texts of true/false answers; the page shows them translated. */
 export const TRUE_FALSE_TEXTS = ['True', 'False']
 
@@ -8,7 +12,7 @@ export const TRUE_FALSE_TEXTS = ['True', 'False']
 let nextKey = 1
 const key = () => nextKey++
 
-const blankOption = () => ({ id: null, text: '', correct: false })
+const blankOption = () => ({ id: null, text: '', matchText: '', correct: false })
 
 export function emptyForm() {
   return {
@@ -32,7 +36,7 @@ export function toDraft(form) {
       text: q.text ?? '',
       explanation: q.explanation ?? '',
       removeImage: false,
-      options: q.options.map((o) => ({ ...o, text: o.text ?? '' })),
+      options: q.options.map((o) => ({ ...o, text: o.text ?? '', matchText: o.matchText ?? '' })),
       key: key(),
     })),
   }
@@ -48,11 +52,12 @@ export function toForm(draft) {
       text: q.text,
       explanation: q.explanation ?? '',
       timeLimitSeconds: q.timeLimitSeconds,
-      correctIndex: q.type === 'MULTIPLE_CHOICE' ? null : q.correctIndex,
+      correctIndex: hasMarkers(q.type) && q.type !== 'MULTIPLE_CHOICE' ? q.correctIndex : null,
       options: q.options.map((o, j) => ({
         id: o.id ?? null,
         text: o.text,
-        correct: q.type === 'MULTIPLE_CHOICE' ? o.correct : j === q.correctIndex,
+        matchText: q.type === 'MATCHING' ? o.matchText : null,
+        correct: q.type === 'MULTIPLE_CHOICE' ? o.correct : hasMarkers(q.type) && j === q.correctIndex,
       })),
       imageUrl: q.imageUrl ?? null,
       removeImage: q.removeImage,
@@ -92,9 +97,15 @@ export function changeType(form, i, type) {
       const options = TRUE_FALSE_TEXTS.map((text, j) => ({ id: q.options[j]?.id ?? null, text, correct: false }))
       return { ...q, type, options, correctIndex: firstChecked < 2 ? firstChecked : 0 }
     }
+    if (type === 'OPEN') return { ...q, type, correctIndex: null, options: [] }
+    if (type === 'FILL_BLANK') {
+      // The answers that were right stay as the accepted ones.
+      const right = q.type === 'TRUE_FALSE' ? [] : q.options.filter((o, j) => checked[j] && o.text.trim() !== '')
+      return { ...q, type, correctIndex: null, options: right.length ? right : [blankOption()] }
+    }
     let options = q.options
-    if (q.type === 'TRUE_FALSE') {
-      options = options.map((o) => ({ ...o, text: '' }))
+    if (['TRUE_FALSE', 'OPEN', 'FILL_BLANK'].includes(q.type)) {
+      if (q.type === 'TRUE_FALSE') options = options.map((o) => ({ ...o, text: '' }))
       while (options.length < DEFAULT_OPTIONS) options = [...options, blankOption()]
     }
     if (type === 'MULTIPLE_CHOICE') {
@@ -106,13 +117,15 @@ export function changeType(form, i, type) {
 
 export function addOption(form, i) {
   return updateQuestion(form, i, (q) =>
-    q.type === 'TRUE_FALSE' || q.options.length >= MAX_OPTIONS ? q : { ...q, options: [...q.options, blankOption()] },
+    ['TRUE_FALSE', 'OPEN'].includes(q.type) || q.options.length >= MAX_OPTIONS
+      ? q
+      : { ...q, options: [...q.options, blankOption()] },
   )
 }
 
 export function removeOption(form, i, j) {
   return updateQuestion(form, i, (q) => {
-    if (q.type === 'TRUE_FALSE' || q.options.length <= MIN_OPTIONS) return q
+    if (q.type === 'TRUE_FALSE' || q.options.length <= minOptions(q.type)) return q
     const options = q.options.filter((_, k) => k !== j)
     if (q.type === 'MULTIPLE_CHOICE') return { ...q, options }
     const current = q.correctIndex ?? 0
@@ -138,5 +151,12 @@ export function setOptionText(form, i, j, text) {
   return updateQuestion(form, i, (q) => ({
     ...q,
     options: q.options.map((o, k) => (k === j ? { ...o, text } : o)),
+  }))
+}
+
+export function setMatchText(form, i, j, matchText) {
+  return updateQuestion(form, i, (q) => ({
+    ...q,
+    options: q.options.map((o, k) => (k === j ? { ...o, matchText } : o)),
   }))
 }

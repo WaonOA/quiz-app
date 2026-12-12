@@ -286,3 +286,28 @@ test('an explanation is sent with its question', async () => {
   await waitFor(() => expect(quiz).not.toBeNull())
   expect(quiz.questions.map((q) => q.explanation)).toEqual(['Two halves', ''])
 })
+
+test('a matching question is sent with both sides of its pairs and no correct marks', async () => {
+  newQuiz()
+  let quiz = null
+  server.use(
+    http.post('/api/v1/quizzes', async ({ request }) => {
+      quiz = JSON.parse(await (await request.formData()).get('quiz').text())
+      return HttpResponse.json({ id: 11, joinCode: '555555', status: 'DRAFT' })
+    }),
+  )
+  renderApp('/quizzes/new')
+  await fillValidQuiz()
+  const block = within(blocks()[0])
+  await userEvent.selectOptions(block.getByLabelText('Question type'), 'MATCHING')
+  expect(block.queryByRole('radio')).not.toBeInTheDocument()
+  const pairs = block.getAllByPlaceholderText('Its pair')
+  for (const [i, input] of pairs.entries()) await userEvent.type(input, `p${i}`)
+  await userEvent.selectOptions(within(blocks()[1]).getByLabelText('Question type'), 'OPEN')
+  expect(within(blocks()[1]).queryByPlaceholderText('Answer')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(quiz).not.toBeNull())
+  expect(quiz.questions[0]).toMatchObject({ type: 'MATCHING', correctIndex: null })
+  expect(quiz.questions[0].options.map((o) => o.matchText)).toEqual(pairs.map((_, i) => `p${i}`))
+  expect(quiz.questions[1]).toMatchObject({ type: 'OPEN', options: [] })
+})

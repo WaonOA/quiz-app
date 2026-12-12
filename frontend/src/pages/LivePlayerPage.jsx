@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { useReducer, useRef } from 'react'
+import { useReducer, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
+import { TextAnswer } from '../components/TextAnswer'
 import { useI18n } from '../i18n/I18nProvider'
 import { ConnectionBadge, counterText, Podium, useOptionText, useToast } from '../live/LiveParts'
 
 import { initialPlayer, playerReducer } from '../live/playerReducer'
 import { useLiveCountdown } from '../live/useLiveCountdown'
 import { useLiveSocket } from '../live/useLiveSocket'
+import { initialTexts, isTextType, textsLabel, textsReady } from '../utils/answers'
 import { ErrorPage } from './ErrorPage'
 
 export function LivePlayerPage() {
@@ -60,10 +62,10 @@ function PlayerGame({ info }) {
     dispatch({ type: 'timeUp' }),
   )
 
-  function sendAnswer(optionIds) {
+  function sendAnswer(answer) {
     const current = stateRef.current
-    if (!current.question || current.answered || current.timeUp || optionIds.length === 0) return
-    if (send(`/app/live/${id}/answer`, { questionId: current.question.questionId, optionIds }))
+    if (!current.question || current.answered || current.timeUp) return
+    if (send(`/app/live/${id}/answer`, { questionId: current.question.questionId, ...answer }))
       dispatch({ type: 'sent' })
     else toast.show(t('live.js.notConnected'), true)
   }
@@ -72,7 +74,7 @@ function PlayerGame({ info }) {
     const current = stateRef.current
     if (!current.question || current.answered || current.timeUp) return
     dispatch({ type: 'choose', optionId })
-    if (current.question.type !== 'MULTIPLE_CHOICE') sendAnswer([optionId])
+    if (current.question.type !== 'MULTIPLE_CHOICE') sendAnswer({ optionIds: [optionId] })
   }
 
   const q = s.question
@@ -90,10 +92,12 @@ function PlayerGame({ info }) {
 
   const correctText =
     q && s.reveal
-      ? q.options
-          .filter((o) => s.reveal.correctOptionIds.includes(o.id))
-          .map((o) => (q.type === 'TRUE_FALSE' ? '' : `${o.letter}. `) + optionText(q, o))
-          .join(', ')
+      ? s.reveal.correctTexts?.length
+        ? textsLabel(q.type, s.reveal.correctTexts)
+        : q.options
+            .filter((o) => s.reveal.correctOptionIds.includes(o.id))
+            .map((o) => (q.type === 'TRUE_FALSE' ? '' : `${o.letter}. `) + optionText(q, o))
+            .join(', ')
       : ''
 
   const p = s.personal
@@ -101,17 +105,19 @@ function PlayerGame({ info }) {
     ? { text: '…', className: 'result-badge', hint: '' }
     : !p.eligible
       ? { text: t('live.js.nextIsYours'), className: 'result-badge', hint: t('live.js.joinedDuring') }
-      : p.correct
-        ? {
-            text: t('live.js.correctPoints', p.points),
-            className: 'result-badge correct',
-            hint: t('live.js.niceAndFast'),
-          }
-        : {
-            text: t('live.js.incorrect'),
-            className: 'result-badge incorrect',
-            hint: t(p.answered ? 'live.js.noPoints' : 'live.js.noAnswer'),
-          }
+      : p.graded === false && p.answered
+        ? { text: t('live.js.answerReceived'), className: 'result-badge correct', hint: t('live.js.notGraded') }
+        : p.correct
+          ? {
+              text: t('live.js.correctPoints', p.points),
+              className: 'result-badge correct',
+              hint: t('live.js.niceAndFast'),
+            }
+          : {
+              text: t('live.js.incorrect'),
+              className: 'result-badge incorrect',
+              hint: t(p.answered ? 'live.js.noPoints' : 'live.js.noAnswer'),
+            }
 
   return (
     <main className="container container-narrow live">
@@ -173,30 +179,35 @@ function PlayerGame({ info }) {
           {q.imageUrl && <img className="question-image" src={q.imageUrl} alt={t('quiz.take.imageAlt')} />}
           <h2 className="live-question-text">{q.text}</h2>
           {multiple && <p className="muted select-hint">{t('quiz.take.selectAll')}</p>}
-          <div className={`live-choices${q.type === 'TRUE_FALSE' ? ' tf' : ''}${multiple ? ' multi' : ''}`}>
-            {q.options.map((o) => {
-              const selected = s.selected.includes(o.id)
-              return (
-                <button
-                  key={o.id}
-                  type="button"
-                  className={`live-choice${selected ? ' selected' : ''}`}
-                  aria-pressed={multiple ? selected : undefined}
-                  disabled={locked}
-                  onClick={() => choose(o.id)}
-                >
-                  {q.type !== 'TRUE_FALSE' && <span className="letter">{o.letter}</span>}
-                  <span className="option-text">{optionText(q, o)}</span>
-                </button>
-              )
-            })}
-          </div>
+          {isTextType(q.type) && (
+            <LiveTextAnswer key={q.questionId} q={q} locked={locked} onSubmit={(texts) => sendAnswer({ texts })} />
+          )}
+          {!isTextType(q.type) && (
+            <div className={`live-choices${q.type === 'TRUE_FALSE' ? ' tf' : ''}${multiple ? ' multi' : ''}`}>
+              {q.options.map((o) => {
+                const selected = s.selected.includes(o.id)
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`live-choice${selected ? ' selected' : ''}`}
+                    aria-pressed={multiple ? selected : undefined}
+                    disabled={locked}
+                    onClick={() => choose(o.id)}
+                  >
+                    {q.type !== 'TRUE_FALSE' && <span className="letter">{o.letter}</span>}
+                    <span className="option-text">{optionText(q, o)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
           {multiple && (
             <button
               type="button"
               className="btn btn-primary btn-block"
               disabled={locked || s.selected.length === 0}
-              onClick={() => sendAnswer(s.selected)}
+              onClick={() => sendAnswer({ optionIds: s.selected })}
             >
               {t('live.player.submit')}
             </button>
@@ -255,5 +266,25 @@ function PlayerGame({ info }) {
       )}
       {toast.node}
     </main>
+  )
+}
+
+/** A typed, ordered or matched answer: kept here until the player sends it. */
+function LiveTextAnswer({ q, locked, onSubmit }) {
+  const { t } = useI18n()
+  const [texts, setTexts] = useState(() => initialTexts(q))
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!locked && textsReady(texts)) onSubmit(texts)
+      }}
+    >
+      <p className="muted select-hint">{t(`quiz.take.hint.${q.type}`)}</p>
+      <TextAnswer q={q} texts={texts} onChange={setTexts} disabled={locked} />
+      <button type="submit" className="btn btn-primary btn-block" disabled={locked || !textsReady(texts)}>
+        {t('live.player.submit')}
+      </button>
+    </form>
   )
 }

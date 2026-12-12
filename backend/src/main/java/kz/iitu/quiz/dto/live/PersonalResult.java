@@ -4,6 +4,7 @@ package kz.iitu.quiz.dto.live;
 public record PersonalResult(Long questionId,
                              boolean eligible,
                              boolean answered,
+                             boolean graded,
                              boolean correct,
                              int points,
                              int score,

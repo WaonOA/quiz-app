@@ -42,7 +42,8 @@ public class QuestionForm {
     private Integer correctIndex;
 
     @Valid
-    @Size(min = MIN_OPTIONS, max = MAX_OPTIONS, message = "{validation.options.size}")
+    /** The minimum depends on the type and is checked by QuizService. */
+    @Size(max = MAX_OPTIONS, message = "{validation.options.size}")
     private List<AnswerOptionForm> options = new ArrayList<>();
 
     /** Newly uploaded picture (optional). The API sends it as a separate multipart part, never in JSON. */
@@ -60,6 +61,11 @@ public class QuestionForm {
 
     public boolean isTrueFalse() {
         return type == QuestionType.TRUE_FALSE;
+    }
+
+    /** How many options a question of this type needs at least. */
+    public static int minOptions(QuestionType type) {
+        return type == QuestionType.OPEN ? 0 : type == QuestionType.FILL_BLANK ? 1 : MIN_OPTIONS;
     }
 
     public static QuestionForm empty() {

@@ -1,15 +1,20 @@
 import { FieldError } from '../components/FieldError'
 import { useI18n } from '../i18n/I18nProvider'
-import { MAX_OPTIONS, MIN_OPTIONS } from './quizFormState'
+import { hasMarkers, MAX_OPTIONS, minOptions } from './quizFormState'
 
 const LETTERS = 'ABCDEF'
-const TYPES = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']
+const TYPES = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK', 'ORDERING', 'MATCHING', 'OPEN', 'POLL']
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const HINTS = {
   SINGLE_CHOICE: 'quiz.builder.js.hintSingle',
   MULTIPLE_CHOICE: 'quiz.builder.js.hintMultiple',
   TRUE_FALSE: 'quiz.builder.js.hintTrueFalse',
+  FILL_BLANK: 'quiz.builder.js.hintFillBlank',
+  ORDERING: 'quiz.builder.js.hintOrdering',
+  MATCHING: 'quiz.builder.js.hintMatching',
+  OPEN: 'quiz.builder.js.hintOpen',
+  POLL: 'quiz.builder.js.hintPoll',
 }
 
 export function QuestionEditor({ question: q, index: i, errors, imageError, onImageError, actions }) {
@@ -18,6 +23,8 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
   const err = (path) => errors[`${p}.${path}`]
   const trueFalse = q.type === 'TRUE_FALSE'
   const multiple = q.type === 'MULTIPLE_CHOICE'
+  const markers = hasMarkers(q.type)
+  const isRight = (o, j) => markers && (multiple ? o.correct : q.correctIndex === j)
   const imageSrc = q.preview ?? (q.removeImage ? null : q.imageUrl)
 
   function pickImage(e) {
@@ -109,18 +116,20 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
       </span>
       <div className="option-list">
         {q.options.map((o, j) => {
-          const textError = err(`options[${j}].text`)
+          const textError = err(`options[${j}].text`) ?? err(`options[${j}].matchText`)
           return (
             <div key={j}>
-              <div className={`option-edit${(multiple ? o.correct : q.correctIndex === j) ? ' is-correct' : ''}`}>
-                <input
-                  type={multiple ? 'checkbox' : 'radio'}
-                  name={`correct-${q.key}`}
-                  aria-label={t('quiz.builder.js.correctMarker', LETTERS[j])}
-                  checked={multiple ? o.correct : q.correctIndex === j}
-                  onChange={() => actions.setCorrect(j)}
-                />
-                <span className="letter">{LETTERS[j]}</span>
+              <div className={`option-edit${isRight(o, j) ? ' is-correct' : ''}`}>
+                {markers && (
+                  <input
+                    type={multiple ? 'checkbox' : 'radio'}
+                    name={`correct-${q.key}`}
+                    aria-label={t('quiz.builder.js.correctMarker', LETTERS[j])}
+                    checked={multiple ? o.correct : q.correctIndex === j}
+                    onChange={() => actions.setCorrect(j)}
+                  />
+                )}
+                <span className="letter">{q.type === 'ORDERING' ? j + 1 : LETTERS[j]}</span>
                 <input
                   className={`input${textError ? ' is-invalid' : ''}`}
                   maxLength={500}
@@ -129,15 +138,27 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
                   readOnly={trueFalse}
                   onChange={(e) => actions.setOptionText(j, e.target.value)}
                 />
-                {(multiple ? o.correct : q.correctIndex === j) && (
-                  <span className="correct-label">{t('quiz.builder.correct')}</span>
+                {q.type === 'MATCHING' && (
+                  <>
+                    <span className="muted" aria-hidden="true">
+                      →
+                    </span>
+                    <input
+                      className={`input${textError ? ' is-invalid' : ''}`}
+                      maxLength={500}
+                      placeholder={t('quiz.builder.match')}
+                      value={o.matchText}
+                      onChange={(e) => actions.setMatchText(j, e.target.value)}
+                    />
+                  </>
                 )}
+                {isRight(o, j) && <span className="correct-label">{t('quiz.builder.correct')}</span>}
                 {!trueFalse && (
                   <button
                     type="button"
                     className="icon-btn"
                     aria-label={t('quiz.builder.removeAnswer')}
-                    disabled={q.options.length <= MIN_OPTIONS}
+                    disabled={q.options.length <= minOptions(q.type)}
                     onClick={() => actions.removeOption(j)}
                   >
                     ×
@@ -149,7 +170,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
           )
         })}
       </div>
-      {!trueFalse && (
+      {!trueFalse && q.type !== 'OPEN' && (
         <button
           type="button"
           className="btn btn-secondary btn-sm"

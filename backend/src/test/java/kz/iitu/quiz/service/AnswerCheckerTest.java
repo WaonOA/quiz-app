@@ -67,4 +67,57 @@ class AnswerCheckerTest {
                 .extracting(AnswerOption::getId).containsExactlyInAnyOrder(1L, 3L);
         assertThat(AnswerChecker.resolve(q, null)).isEmpty();
     }
+
+    private static Question texts(QuestionType type, String... texts) {
+        Question q = question(type, texts.length, Set.of());
+        for (int i = 0; i < texts.length; i++) {
+            q.getOptions().get(i).setText(texts[i]);
+            q.getOptions().get(i).setMatchText("m" + i);
+        }
+        return q;
+    }
+
+    @Test
+    void aTypedAnswerIgnoresCaseSpacesAndYo() {
+        Question q = texts(QuestionType.FILL_BLANK, "Зелёный  цвет", "green");
+        assertThat(AnswerChecker.evaluate(q, null, List.of("  зеленый ЦВЕТ ")).correct()).isTrue();
+        assertThat(AnswerChecker.evaluate(q, null, List.of("Green")).correct()).isTrue();
+        AnswerChecker.Given wrong = AnswerChecker.evaluate(q, null, List.of("red"));
+        assertThat(wrong.correct()).isFalse();
+        assertThat(wrong.text()).isEqualTo("red");
+        assertThat(AnswerChecker.evaluate(q, null, List.of("   ")).isEmpty()).isTrue();
+        assertThat(AnswerChecker.evaluate(q, null, null).isEmpty()).isTrue();
+    }
+
+    @Test
+    void orderingNeedsTheExactOrderOfAllItems() {
+        Question q = texts(QuestionType.ORDERING, "one", "two", "three");
+        assertThat(AnswerChecker.evaluate(q, null, List.of("one", "two", "three")).correct()).isTrue();
+        assertThat(AnswerChecker.evaluate(q, null, List.of("two", "one", "three")).correct()).isFalse();
+        assertThat(AnswerChecker.evaluate(q, null, List.of("one", "two")).isEmpty()).isTrue();
+        assertThat(AnswerChecker.evaluate(q, null, List.of("one", "two", "hack")).isEmpty()).isTrue();
+    }
+
+    @Test
+    void matchingNeedsEveryPair() {
+        Question q = texts(QuestionType.MATCHING, "a", "b");
+        assertThat(AnswerChecker.evaluate(q, null, List.of("m0", "m1")).correct()).isTrue();
+        assertThat(AnswerChecker.evaluate(q, null, List.of("m1", "m0")).correct()).isFalse();
+        assertThat(AnswerChecker.evaluate(q, null, List.of("m0", "zzz")).isEmpty()).isTrue();
+    }
+
+    @Test
+    void pollsAndOpenAnswersAreKeptButNeverCorrect() {
+        Question poll = question(QuestionType.POLL, 3, Set.of());
+        AnswerChecker.Given vote = AnswerChecker.evaluate(poll, List.of(2L), null);
+        assertThat(vote.selected()).hasSize(1);
+        assertThat(vote.correct()).isFalse();
+        assertThat(AnswerChecker.evaluate(poll, List.of(1L, 2L), null).isEmpty()).isTrue();
+
+        Question open = question(QuestionType.OPEN, 0, Set.of());
+        AnswerChecker.Given essay = AnswerChecker.evaluate(open, null, List.of(" my view\nline 2 "));
+        assertThat(essay.text()).isEqualTo("my view\nline 2");
+        assertThat(essay.correct()).isFalse();
+        assertThat(AnswerChecker.evaluate(open, null, List.of("x".repeat(5000))).text()).hasSize(2000);
+    }
 }

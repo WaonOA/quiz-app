@@ -7,6 +7,7 @@ import { hostReducer, initialHost } from '../live/hostReducer'
 import { ConnectionBadge, counterText, Leaderboard, Podium, useOptionText, useToast } from '../live/LiveParts'
 import { useLiveCountdown } from '../live/useLiveCountdown'
 import { useLiveSocket } from '../live/useLiveSocket'
+import { isTextType } from '../utils/answers'
 import { ErrorPage } from './ErrorPage'
 
 export function LiveHostPage() {
@@ -136,6 +137,7 @@ function HostGame({ info }) {
               </div>
             ))}
           </div>
+          {q.matches?.length > 0 && <p className="live-matches muted">{q.matches.join(' · ')}</p>}
           <div className="live-actions">
             {endButton}
             <button type="button" className="btn btn-primary" disabled={s.busy} onClick={() => command('reveal')}>
@@ -158,7 +160,11 @@ function HostGame({ info }) {
           <div className="reveal-grid">
             <div className="card">
               <h3>{t('live.host.answers')}</h3>
-              <AnswerBars question={q} reveal={s.reveal} optionText={optionText} />
+              {isTextType(q?.type) ? (
+                <TextReveal question={q} reveal={s.reveal} />
+              ) : (
+                <AnswerBars question={q} reveal={s.reveal} optionText={optionText} />
+              )}
             </div>
             <div className="card">
               <h3>{t('stats.leaderboard')}</h3>
@@ -226,5 +232,27 @@ function AnswerBars({ question, reveal, optionText }) {
         )
       })}
     </div>
+  )
+}
+
+/** The solution of a typed, ordered or matched question; for an open one what the players wrote. */
+function TextReveal({ question, reveal }) {
+  const { t } = useI18n()
+  const open = question.type === 'OPEN'
+  const lines = open ? reveal.openAnswers : reveal.correctTexts
+  const List = question.type === 'ORDERING' ? 'ol' : 'ul'
+  return (
+    <>
+      {!open && <p className="muted">{t('result.ofAnswersCorrect', reveal.correctCount, reveal.answered)}</p>}
+      {lines.length === 0 ? (
+        <p className="muted">{t('stats.hardest.empty')}</p>
+      ) : (
+        <List className={`text-reveal${open ? ' open' : ''}`}>
+          {lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </List>
+      )}
+    </>
   )
 }

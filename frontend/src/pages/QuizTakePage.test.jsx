@@ -202,3 +202,53 @@ test('exit still leaves for the dashboard when the server refuses it, with no un
   await user().click(await screen.findByRole('button', { name: 'Exit quiz' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'))
 })
+
+/** Serves one question and returns the list of answers the page sends. */
+function serveOne(over) {
+  const posts = []
+  server.use(
+    http.get('/api/v1/quizzes/4/take', () => HttpResponse.json({ question: question(over), finishedAttemptId: null })),
+    http.post('/api/v1/quizzes/4/take', async ({ request }) => {
+      posts.push(await request.json())
+      return HttpResponse.json({ attemptId: 70, quizId: 4, finished: true })
+    }),
+  )
+  renderApp('/quizzes/4/take')
+  return posts
+}
+
+test('a typed answer is sent as text; digits in it do not pick options', async () => {
+  const posts = serveOne({ type: 'FILL_BLANK', options: [], matches: [] })
+  const next = await screen.findByRole('button', { name: 'Next' })
+  expect(next).toBeDisabled()
+  await user().type(screen.getByRole('textbox', { name: 'Your answer' }), 'about 42')
+  await user().click(next)
+  await waitFor(() => expect(posts).toEqual([{ attemptId: 70, questionId: 100, texts: ['about 42'] }]))
+})
+
+test('items are put in order with the arrows', async () => {
+  const posts = serveOne({ type: 'ORDERING', matches: [] })
+  await user().click(await screen.findByRole('button', { name: 'Move up: 5' }))
+  await user().click(screen.getByRole('button', { name: 'Next' }))
+  await waitFor(() => expect(posts[0]?.texts).toEqual(['3', '5', '4']))
+})
+
+test('pairs: a counterpart taken twice leaves the first item', async () => {
+  const posts = serveOne({
+    type: 'MATCHING',
+    options: [
+      { id: 1, letter: 'A', text: 'cat' },
+      { id: 2, letter: 'B', text: 'dog' },
+    ],
+    matches: ['woof', 'meow'],
+  })
+  const cat = await screen.findByRole('combobox', { name: /cat/ })
+  const dog = screen.getByRole('combobox', { name: /dog/ })
+  await user().selectOptions(cat, 'woof')
+  await user().selectOptions(dog, 'woof')
+  expect(cat).toHaveValue('')
+  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  await user().selectOptions(cat, 'meow')
+  await user().click(screen.getByRole('button', { name: 'Next' }))
+  await waitFor(() => expect(posts[0]?.texts).toEqual(['meow', 'woof']))
+})

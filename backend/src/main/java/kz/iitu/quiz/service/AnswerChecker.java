@@ -1,5 +1,8 @@
 package kz.iitu.quiz.service;
 
+import kz.iitu.quiz.entity.QuestionType;
+import java.util.Locale;
+import java.util.List;
 import kz.iitu.quiz.entity.AnswerOption;
 import kz.iitu.quiz.entity.Question;
 
@@ -31,6 +34,68 @@ public final class AnswerChecker {
             return false; // duplicates or options without id — never matches
         }
         return !correctIds.isEmpty() && correctIds.equals(selectedIds);
+    }
+
+    /** Longest typed answer that is stored. */
+    static final int MAX_TEXT = 500;
+    static final int MAX_OPEN_TEXT = 2000;
+
+    /** An evaluated answer: the picked options, or the text as it is stored (one item per line). */
+    public record Given(Set<AnswerOption> selected, String text, boolean correct) {
+
+        static final Given NOTHING = new Given(Set.of(), null, false);
+
+        public boolean isEmpty() {
+            return selected.isEmpty() && text == null;
+        }
+    }
+
+    /** Evaluates an answer to any question type. Input that does not fit the question counts as no answer. */
+    public static Given evaluate(Question question, Collection<Long> optionIds, List<String> texts) {
+        if (question.getType().isChoice()) {
+            Set<AnswerOption> selected = resolve(question, optionIds);
+            if (question.getType() == QuestionType.POLL && selected.size() != 1) {
+                return Given.NOTHING;
+            }
+            return new Given(selected, null, isCorrect(question, selected));
+        }
+        if (texts == null || texts.isEmpty() || texts.stream().anyMatch(t -> t == null || t.isBlank())) {
+            return Given.NOTHING;
+        }
+        return switch (question.getType()) {
+            case FILL_BLANK -> {
+                String typed = cut(clean(texts.get(0)), MAX_TEXT);
+                boolean correct = question.getOptions().stream()
+                        .anyMatch(o -> normalize(o.getText()).equals(normalize(typed)));
+                yield new Given(Set.of(), typed, correct);
+            }
+            case ORDERING -> items(texts, question.getOptions().stream().map(AnswerOption::getText).toList());
+            case MATCHING -> items(texts, question.getOptions().stream().map(AnswerOption::getMatchText).toList());
+            default -> new Given(Set.of(), cut(texts.get(0).strip(), MAX_OPEN_TEXT), false);
+        };
+    }
+
+    /** The given items must be the expected ones, each used once; the answer is correct in the same order. */
+    private static Given items(List<String> texts, List<String> expected) {
+        List<String> given = texts.stream().map(AnswerChecker::clean).toList();
+        List<String> right = expected.stream().map(AnswerChecker::clean).toList();
+        if (!given.stream().sorted().toList().equals(right.stream().sorted().toList())) {
+            return Given.NOTHING;
+        }
+        return new Given(Set.of(), String.join("\n", given), given.equals(right));
+    }
+
+    /** One line without repeated spaces. */
+    static String clean(String text) {
+        return text == null ? "" : text.strip().replaceAll("\\s+", " ");
+    }
+
+    private static String normalize(String text) {
+        return clean(text).toLowerCase(Locale.ROOT).replace('ё', 'е');
+    }
+
+    private static String cut(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max);
     }
 
     /** Keeps only options that belong to the question (ignores foreign/unknown ids). */

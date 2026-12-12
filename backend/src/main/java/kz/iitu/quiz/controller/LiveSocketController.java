@@ -61,7 +61,7 @@ public class LiveSocketController {
 
     @MessageMapping("/live/{id}/answer")
     public void answer(@DestinationVariable Long id, @Payload AnswerRequest request, Principal principal) {
-        live.answer(id, user(principal), request.questionId(), request.optionIds());
+        live.answer(id, user(principal), request.questionId(), request.optionIds(), request.texts());
     }
 
     @MessageMapping("/live/{id}/sync")

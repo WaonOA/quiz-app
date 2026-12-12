@@ -45,12 +45,17 @@ public class AttemptAnswer {
     @JoinColumn(name = "selected_option_id")
     private AnswerOption selectedOption;
 
+    /** Answer given as text: typed, or the chosen order / pairs with one item per line. */
+    @Column(length = 4000)
+    private String textAnswer;
+
     @Column(nullable = false)
     private boolean correct;
 
-    public AttemptAnswer(Question question, Set<AnswerOption> selectedOptions, boolean correct) {
+    public AttemptAnswer(Question question, Set<AnswerOption> selectedOptions, String textAnswer, boolean correct) {
         this.question = question;
         this.selectedOptions = new HashSet<>(selectedOptions);
+        this.textAnswer = textAnswer;
         this.correct = correct;
     }
 }

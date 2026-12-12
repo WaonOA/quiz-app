@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider'
-import { answerLabel } from '../utils/answers'
+import { answerLabel, textsLabel } from '../utils/answers'
 import { clock } from '../utils/duration'
 
 /** Score, correct / incorrect counts and time of one completed attempt. */
@@ -32,7 +32,9 @@ export function AttemptScore({ result, title }) {
 /** Every question of a completed attempt with the chosen and the right answers. */
 export function AttemptReview({ items, answerTitle }) {
   const { t } = useI18n()
-  const list = (answers, type) => answers.map((o) => answerLabel(t, type, o)).join(', ')
+  // Choice types come as options, the others as texts.
+  const list = (answers, texts, type) =>
+    texts?.length ? textsLabel(type, texts) : answers.map((o) => answerLabel(t, type, o)).join(', ')
   return (
     <section className="result-review">
       <h2>{t('result.review')}</h2>
@@ -54,15 +56,15 @@ export function AttemptReview({ items, answerTitle }) {
                   <span>{item.questionText}</span>
                 </td>
                 <td>
-                  {item.selectedAnswers.length === 0 ? (
+                  {item.selectedAnswers.length === 0 && !item.givenTexts?.length ? (
                     <span className="status-incorrect">{t('result.noAnswer')}</span>
                   ) : (
-                    <span>{list(item.selectedAnswers, item.type)}</span>
+                    <span className="given-answer">{list(item.selectedAnswers, item.givenTexts, item.type)}</span>
                   )}
-                  {!item.correct && (
+                  {!item.correct && item.graded !== false && (
                     <div className="muted small">
                       {t(item.correctAnswers.length > 1 ? 'result.correctAnswers' : 'result.correctAnswer')}{' '}
-                      <span>{list(item.correctAnswers, item.type)}</span>
+                      <span>{list(item.correctAnswers, item.correctTexts, item.type)}</span>
                     </div>
                   )}
                   {item.explanation && (
@@ -72,7 +74,13 @@ export function AttemptReview({ items, answerTitle }) {
                   )}
                 </td>
                 <td className={item.correct ? 'status-correct' : 'muted'}>
-                  {t(item.correct ? 'result.status.correct' : 'result.status.incorrect')}
+                  {t(
+                    item.graded === false
+                      ? 'result.status.notGraded'
+                      : item.correct
+                        ? 'result.status.correct'
+                        : 'result.status.incorrect',
+                  )}
                 </td>
               </tr>
             ))}

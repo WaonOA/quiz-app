@@ -42,6 +42,8 @@ public class LiveSessionService {
 
     static final int LEADERBOARD_SIZE = 10;
     static final int MAX_POINTS = 1000;
+    /** Open answers shown (without names) on the reveal screen. */
+    static final int OPEN_ANSWERS_SHOWN = 30;
     /** Network slack for answers sent in the last moment. */
     static final long ANSWER_GRACE_MS = 500;
 
@@ -244,7 +246,8 @@ public class LiveSessionService {
     }
 
     /** Student answers the current question. Rejected after the timer, twice for the same question, or not joined. */
-    public void answer(Long sessionId, AppUserDetails user, Long questionId, List<Long> optionIds) {
+    public void answer(Long sessionId, AppUserDetails user, Long questionId, List<Long> optionIds,
+                       List<String> texts) {
         requireStudent(user);
         locked(sessionId, out -> {
             LiveSession session = load(sessionId);
@@ -271,13 +274,13 @@ public class LiveSessionService {
             }
             responseMs = Math.max(0, Math.min(responseMs, limitMs));
 
-            Set<AnswerOption> selected = AnswerChecker.resolve(question, optionIds);
-            if (selected.isEmpty()) {
+            AnswerChecker.Given given = AnswerChecker.evaluate(question, optionIds, texts);
+            if (given.isEmpty()) {
                 throw new LiveException("live.error.noSelection");
             }
-            boolean correct = AnswerChecker.isCorrect(question, selected);
-            int points = correct ? points(responseMs, limitMs) : 0;
-            answerRepository.save(new LiveAnswer(participant, question, selected, correct, responseMs, points));
+            int points = given.correct() ? points(responseMs, limitMs) : 0;
+            answerRepository.save(new LiveAnswer(participant, question, given.selected(), given.text(),
+                    given.correct(), responseMs, points));
             participant.setScore(participant.getScore() + points);
 
             out.toUser(user.getUsername(), ACK, new AnswerAck(question.getId(), "RECEIVED"));
@@ -324,7 +327,7 @@ public class LiveSessionService {
         session.setQuestionStartedAt(started);
 
         Long id = session.getId();
-        out.broadcast(id, "question", questionMessage(question, index, questions.size(), started));
+        out.broadcast(id, "question", questionMessage(id, question, index, questions.size(), started));
         out.broadcast(id, "progress", new ProgressMessage(question.getId(), 0, participantRepository.countEligible(id, index)));
         Instant closeAt = started.plusMillis(question.getTimeLimitSeconds() * 1000L + ANSWER_GRACE_MS);
         out.after(() -> scheduleReveal(id, index, closeAt));
@@ -396,18 +399,18 @@ public class LiveSessionService {
             Question q = questions.get(i);
             LiveAnswer a = answers.get(q.getId());
             if (a != null) {
-                attempt.addAnswer(new AttemptAnswer(q, a.getSelectedOptions(), a.isCorrect()));
+                attempt.addAnswer(new AttemptAnswer(q, a.getSelectedOptions(), a.getTextAnswer(), a.isCorrect()));
                 correct += a.isCorrect() ? 1 : 0;
                 spentMs += a.getResponseTimeMs();
             } else {
-                attempt.addAnswer(new AttemptAnswer(q, Set.of(), false));
+                attempt.addAnswer(new AttemptAnswer(q, Set.of(), null, false));
                 spentMs += q.getTimeLimitSeconds() * 1000L;
             }
         }
-        int total = to - from + 1;
+        int total = (int) questions.subList(from, to + 1).stream().filter(q -> q.getType().isGraded()).count();
         attempt.setCorrectCount(correct);
         attempt.setIncorrectCount(total - correct);
-        attempt.setScorePercent(AttemptService.scorePercent(correct, total));
+        attempt.setScorePercent(AttemptService.finalScore(correct, total));
         attempt.setTimeSpentSeconds(Math.round(spentMs / 1000.0));
         attempt.setFinishedAt(LocalDateTime.now(clock));
         attempt.setCompleted(true);
@@ -497,7 +500,8 @@ public class LiveSessionService {
         boolean answered = false;
         if ((status == LiveStatus.QUESTION || status == LiveStatus.REVEAL) && index >= 0 && index < questions.size()) {
             Question q = questions.get(index);
-            question = questionMessage(q, index, questions.size(), session.getQuestionStartedAt());
+            question = questionMessage(session.getId(), q, index, questions.size(),
+                    session.getQuestionStartedAt());
             eligible = me != null && me.getFirstQuestionIndex() <= index;
             answered = me != null && answerRepository.existsByParticipantIdAndQuestionId(me.getId(), q.getId());
             if (host) {
@@ -536,29 +540,35 @@ public class LiveSessionService {
         return new LobbyMessage(participants.size(), participants);
     }
 
-    private QuestionMessage questionMessage(Question q, int index, int total, Instant startedAt) {
-        List<OptionDto> options = q.getOptions().stream()
-                .map(o -> new OptionDto(o.getId(), o.getLetter(), o.getText()))
+    private QuestionMessage questionMessage(Long sessionId, Question q, int index, int total, Instant startedAt) {
+        QuestionPresenter.Shown shown = QuestionPresenter.show(q, false, sessionId * 31 + q.getId());
+        List<OptionDto> options = shown.options().stream()
+                .map(o -> new OptionDto(o.id(), o.letter(), o.text()))
                 .toList();
         long start = startedAt == null ? 0 : startedAt.toEpochMilli();
         return new QuestionMessage(q.getId(), index, total, q.getText(), q.getType().name(),
-                q.getImageUrl(), options, q.getTimeLimitSeconds(), start, Instant.now(clock).toEpochMilli());
+                q.getImageUrl(), options, shown.matches(), q.getTimeLimitSeconds(), start, Instant.now(clock).toEpochMilli());
     }
 
     private RevealMessage revealMessage(Question q, int index, int total, List<LiveAnswer> answers,
                                         List<LiveParticipant> ranked) {
-        List<Long> correct = q.getOptions().stream().filter(AnswerOption::isCorrect).map(AnswerOption::getId).toList();
-        List<OptionCount> distribution = q.getOptions().stream()
+        List<AnswerOption> choices = q.getType().isChoice() ? q.getOptions() : List.of();
+        List<String> openAnswers = q.getType() != QuestionType.OPEN ? List.of()
+                : answers.stream().map(LiveAnswer::getTextAnswer).limit(OPEN_ANSWERS_SHOWN).toList();
+        long correctCount = answers.stream().filter(LiveAnswer::isCorrect).count();
+        List<Long> correct = choices.stream().filter(AnswerOption::isCorrect).map(AnswerOption::getId).toList();
+        List<OptionCount> distribution = choices.stream()
                 .map(o -> new OptionCount(o.getId(), answers.stream()
                         .filter(a -> a.getSelectedOptions().stream().anyMatch(s -> s.getId().equals(o.getId())))
                         .count()))
                 .toList();
-        return new RevealMessage(q.getId(), index, total, index == total - 1, correct, distribution, answers.size(),
+        return new RevealMessage(q.getId(), index, total, index == total - 1, correct,
+                QuestionPresenter.solution(q), openAnswers, correctCount, distribution, answers.size(),
                 entries(ranked, LEADERBOARD_SIZE));
     }
 
     private PersonalResult personalResult(Question q, int index, LiveParticipant p, LiveAnswer answer, int participants) {
-        return new PersonalResult(q.getId(), p.getFirstQuestionIndex() <= index, answer != null,
+        return new PersonalResult(q.getId(), p.getFirstQuestionIndex() <= index, answer != null, q.getType().isGraded(),
                 answer != null && answer.isCorrect(), answer == null ? 0 : answer.getPointsAwarded(),
                 p.getScore(), p.getCurrentRank(), participants);
     }

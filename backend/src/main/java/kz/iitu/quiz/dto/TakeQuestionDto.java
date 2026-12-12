@@ -14,6 +14,7 @@ public record TakeQuestionDto(Long attemptId,
                               String text,
                               String imageUrl,
                               List<OptionView> options,
+                              List<String> matches,
                               int timeLimitSeconds,
                               long remainingSeconds) {
 

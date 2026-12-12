@@ -83,11 +83,11 @@ class AttemptServiceTest {
         when(attemptRepository.findWithDetailsById(1L)).thenReturn(Optional.of(attempt));
         when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(q1, q2));
         when(attemptAnswerRepository.findAnsweredQuestionIds(1L)).thenReturn(List.of(100L));
-        AttemptAnswer first = new AttemptAnswer(q1, Set.of(q1.getOptions().get(0)), false);
-        AttemptAnswer second = new AttemptAnswer(q2, Set.of(q2.getOptions().get(1)), true);
+        AttemptAnswer first = new AttemptAnswer(q1, Set.of(q1.getOptions().get(0)), null, false);
+        AttemptAnswer second = new AttemptAnswer(q2, Set.of(q2.getOptions().get(1)), null, true);
         when(attemptAnswerRepository.findByAttemptIdWithDetails(1L)).thenReturn(List.of(first, second));
 
-        SubmitResult result = service.submitAnswer(10L, 1L, 5L, 200L, List.of(201L));
+        SubmitResult result = service.submitAnswer(10L, 1L, 5L, 200L, List.of(201L), null);
 
         ArgumentCaptor<AttemptAnswer> saved = ArgumentCaptor.forClass(AttemptAnswer.class);
         verify(attemptAnswerRepository).save(saved.capture());
@@ -109,7 +109,7 @@ class AttemptServiceTest {
         when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(q1, q2));
         when(attemptAnswerRepository.findAnsweredQuestionIds(1L)).thenReturn(List.of());
 
-        SubmitResult result = service.submitAnswer(10L, 1L, 5L, 100L, List.of(101L)); // 101 would be correct
+        SubmitResult result = service.submitAnswer(10L, 1L, 5L, 100L, List.of(101L), null); // 101 would be correct
 
         ArgumentCaptor<AttemptAnswer> saved = ArgumentCaptor.forClass(AttemptAnswer.class);
         verify(attemptAnswerRepository).save(saved.capture());
@@ -125,7 +125,7 @@ class AttemptServiceTest {
         when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(q1, q2));
         when(attemptAnswerRepository.findAnsweredQuestionIds(1L)).thenReturn(List.of(100L));
 
-        service.submitAnswer(10L, 1L, 5L, 100L, List.of(101L));
+        service.submitAnswer(10L, 1L, 5L, 100L, List.of(101L), null);
 
         verify(attemptAnswerRepository, never()).save(any());
     }
@@ -144,7 +144,7 @@ class AttemptServiceTest {
         when(attemptAnswerRepository.findAnsweredQuestionIds(1L)).thenReturn(List.of());
 
         // 999 belongs to another question and is ignored; 300 + 302 are exactly the correct options.
-        service.submitAnswer(10L, 1L, 5L, 300L, List.of(300L, 302L, 999L));
+        service.submitAnswer(10L, 1L, 5L, 300L, List.of(300L, 302L, 999L), null);
 
         ArgumentCaptor<AttemptAnswer> saved = ArgumentCaptor.forClass(AttemptAnswer.class);
         verify(attemptAnswerRepository).save(saved.capture());
@@ -157,7 +157,7 @@ class AttemptServiceTest {
     void cannotAnswerSomeoneElsesAttempt() {
         when(attemptRepository.findWithDetailsById(1L)).thenReturn(Optional.of(attempt));
 
-        assertThatThrownBy(() -> service.submitAnswer(10L, 1L, 999L, 100L, List.of(101L)))
+        assertThatThrownBy(() -> service.submitAnswer(10L, 1L, 999L, 100L, List.of(101L), null))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

@@ -17,10 +17,14 @@ public class AnswerOptionForm {
     @Size(max = 500, message = "{validation.answerText.tooLong}")
     private String text;
 
+    /** The counterpart of a MATCHING pair. */
+    @Size(max = 500, message = "{validation.answerText.tooLong}")
+    private String matchText;
+
     /** Used by MULTIPLE_CHOICE questions (checkboxes). Single choice / true-false use {@code correctIndex}. */
     private boolean correct;
 
     public AnswerOptionForm(Long id, String text) {
-        this(id, text, false);
+        this(id, text, null, false);
     }
 }

@@ -25,6 +25,10 @@ public class AnswerOption {
     @Column(nullable = false, length = 500)
     private String text;
 
+    /** The right-hand side of the pair, for MATCHING questions only. */
+    @Column(length = 500)
+    private String matchText;
+
     @Column(nullable = false)
     private boolean correct;
 

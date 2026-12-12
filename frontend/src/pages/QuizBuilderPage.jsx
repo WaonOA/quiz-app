@@ -261,6 +261,7 @@ function Builder({ quizId, quiz, initial }) {
                       }))
                     },
                     setCorrect: (j) => setForm((f) => S.setCorrect(f, i, j)),
+                    setMatchText: (j, text) => setForm((f) => S.setMatchText(f, i, j, text)),
                     setOptionText: (j, text) => setForm((f) => S.setOptionText(f, i, j, text)),
                   }}
                 />

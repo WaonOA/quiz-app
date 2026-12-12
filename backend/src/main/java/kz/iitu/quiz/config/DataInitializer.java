@@ -64,9 +64,12 @@ public class DataInitializer implements CommandLineRunner {
     /**
      * Brings data written by older versions up to date. Every statement is idempotent and portable SQL:
      * - questions created before question types existed become SINGLE_CHOICE;
-     * - the old single {@code attempt_answers.selected_option_id} moves into {@code attempt_answer_options}.
+     * - the old single {@code attempt_answers.selected_option_id} moves into {@code attempt_answer_options};
+     * - the check generated for the first three question types is dropped: ddl-auto never updates it,
+     *   so it would refuse every type added later (the enum itself guards the values).
      */
     void migrate() {
+        execute("alter table questions drop constraint if exists questions_type_check");
         execute("update questions set type = 'SINGLE_CHOICE' where type is null");
         execute("update attempts set is_live = false where is_live is null");
         int moved = execute("""
@@ -223,7 +226,7 @@ public class DataInitializer implements CommandLineRunner {
             Set<AnswerOption> chosen = isCorrect
                     ? question.getOptions().stream().filter(AnswerOption::isCorrect).collect(Collectors.toSet())
                     : question.getOptions().stream().filter(o -> !o.isCorrect()).limit(1).collect(Collectors.toSet());
-            attempt.addAnswer(new AttemptAnswer(question, chosen, isCorrect));
+            attempt.addAnswer(new AttemptAnswer(question, chosen, null, isCorrect));
             if (isCorrect) {
                 correctCount++;
             }

@@ -1115,3 +1115,17 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 
 /* ---------- Attempts of students ---------- */
 .student-attempts { margin-top: 32px; }
+
+/* ---------- Typed, ordered and matched answers ---------- */
+.text-answer { width: 100%; margin-bottom: 14px; }
+.order-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.order-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.order-item .option-text { flex: 1; overflow-wrap: anywhere; }
+.match-list { display: grid; gap: 10px; margin-bottom: 14px; }
+.match-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.match-row .option-text { overflow-wrap: anywhere; }
+.live-matches { text-align: center; }
+.text-reveal { margin: 0; padding-left: 20px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.text-reveal.open { list-style: none; padding: 0; max-height: 360px; overflow: auto; }
+.text-reveal.open li { padding: 8px 10px; background: var(--panel); border-radius: var(--radius); white-space: pre-line; }
+.given-answer { white-space: pre-line; overflow-wrap: anywhere; }

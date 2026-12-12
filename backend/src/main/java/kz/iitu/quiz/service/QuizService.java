@@ -101,12 +101,13 @@ public class QuizService {
             List<AnswerOption> options = question.getOptions();
             for (int i = 0; i < options.size(); i++) {
                 AnswerOption option = options.get(i);
-                qf.getOptions().add(new AnswerOptionForm(option.getId(), option.getText(), option.isCorrect()));
+                qf.getOptions().add(new AnswerOptionForm(option.getId(), option.getText(), option.getMatchText(),
+                        option.isCorrect()));
                 if (option.isCorrect() && qf.getCorrectIndex() == null) {
                     qf.setCorrectIndex(i);
                 }
             }
-            while (qf.getOptions().size() < QuestionForm.MIN_OPTIONS) {
+            while (qf.getOptions().size() < QuestionForm.minOptions(qf.getType())) {
                 qf.getOptions().add(new AnswerOptionForm());
             }
             form.getQuestions().add(qf);
@@ -205,7 +206,9 @@ public class QuizService {
                 q.setImageUrl(image);
                 q.setExplanation(question.getExplanation());
                 for (AnswerOption option : question.getOptions()) {
-                    q.addOption(new AnswerOption(option.getText(), option.isCorrect(), option.getOrderIndex()));
+                    AnswerOption o = new AnswerOption(option.getText(), option.isCorrect(), option.getOrderIndex());
+                    o.setMatchText(option.getMatchText());
+                    q.addOption(o);
                 }
                 copy.addQuestion(q);
             }
@@ -239,6 +242,9 @@ public class QuizService {
                 q.setType(QuestionType.SINGLE_CHOICE);
             }
             if (q.getOptions() == null) {
+                q.setOptions(new ArrayList<>());
+            }
+            if (q.getType() == QuestionType.OPEN) {
                 q.setOptions(new ArrayList<>());
             }
             if (q.isTrueFalse()) {
@@ -340,13 +346,24 @@ public class QuizService {
                 question.addOption(option);
             }
             option.setText(qf.getOptions().get(i).getText().trim());
+            option.setMatchText(qf.getType() == QuestionType.MATCHING
+                    ? qf.getOptions().get(i).getMatchText().trim() : null);
             option.setOrderIndex(i);
             option.setCorrect(correct.contains(i));
         }
     }
 
-    /** Indexes of the options marked correct: checkboxes for MULTIPLE_CHOICE, the radio for the others. */
+    /**
+     * Indexes of the options marked correct: checkboxes for MULTIPLE_CHOICE, the radio for SINGLE_CHOICE and
+     * TRUE_FALSE, none for a poll, and every option for the types where the options are the solution.
+     */
     static Set<Integer> correctIndexes(QuestionForm q) {
+        if (q.getType() == QuestionType.POLL) {
+            return Set.of();
+        }
+        if (q.getType() != null && !q.getType().isChoice()) {
+            return IntStream.range(0, q.getOptions().size()).boxed().collect(Collectors.toSet());
+        }
         if (q.isMultiple()) {
             return IntStream.range(0, q.getOptions().size())
                     .filter(i -> q.getOptions().get(i) != null && q.getOptions().get(i).isCorrect())
@@ -382,18 +399,21 @@ public class QuizService {
             if (size != 2) {
                 errors.add(new FieldMessage(field(i, "options"), "validation.question.trueFalseOptions", n));
             }
-        } else if (size < QuestionForm.MIN_OPTIONS || size > QuestionForm.MAX_OPTIONS) {
+        } else if (size < QuestionForm.minOptions(type) || size > QuestionForm.MAX_OPTIONS) {
             errors.add(new FieldMessage(field(i, "options"), "validation.question.optionCount", n,
-                    QuestionForm.MIN_OPTIONS, QuestionForm.MAX_OPTIONS));
+                    QuestionForm.minOptions(type), QuestionForm.MAX_OPTIONS));
         } else if (q.getOptions().stream().anyMatch(o -> o == null || isBlank(o.getText()))) {
             errors.add(new FieldMessage(field(i, "options"), "validation.question.optionsBlank", n));
+        } else if (type == QuestionType.MATCHING
+                && q.getOptions().stream().anyMatch(o -> isBlank(o.getMatchText()))) {
+            errors.add(new FieldMessage(field(i, "options"), "validation.question.matchBlank", n));
         }
         int correct = size == 0 ? 0 : correctIndexes(q).size();
         if (type == QuestionType.MULTIPLE_CHOICE) {
             if (correct < 1) {
                 errors.add(new FieldMessage(field(i, "options"), "validation.question.correctAtLeastOne", n));
             }
-        } else if (correct != 1) {
+        } else if ((type == QuestionType.SINGLE_CHOICE || type == QuestionType.TRUE_FALSE) && correct != 1) {
             errors.add(new FieldMessage(field(i, "correctIndex"), "validation.question.correctOne", n));
         }
         if (q.getTimeLimitSeconds() == null || q.getTimeLimitSeconds() < QuestionForm.MIN_TIME

@@ -13,6 +13,7 @@ public record QuestionMessage(Long questionId,
                               String type,
                               String imageUrl,
                               List<OptionDto> options,
+                              List<String> matches,
                               int timeLimitSeconds,
                               long serverStartTime,
                               long serverNow) {

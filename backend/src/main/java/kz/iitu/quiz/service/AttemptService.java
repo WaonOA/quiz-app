@@ -73,7 +73,7 @@ public class AttemptService {
 
     /** Records the answer to the current question (or an empty answer if the time ran out). */
     public SubmitResult submitAnswer(Long quizId, Long attemptId, Long studentId, Long questionId,
-                                     Collection<Long> optionIds) {
+                                     Collection<Long> optionIds, List<String> texts) {
         Attempt attempt = loadOwnAttempt(attemptId, studentId);
         if (!Objects.equals(attempt.getQuiz().getId(), quizId)) {
             throw new NotFoundException("error.attempt.notFound");
@@ -89,16 +89,15 @@ public class AttemptService {
 
         // A stale submit (e.g. browser back + resend) for a question that isn't current is ignored.
         if (current != null && current.getId().equals(questionId)) {
-            Set<AnswerOption> selected = isExpired(attempt, current)
-                    ? Set.of()
-                    : AnswerChecker.resolve(current, optionIds);
-            record(attempt, current, selected);
+            record(attempt, current, isExpired(attempt, current)
+                    ? AnswerChecker.Given.NOTHING
+                    : AnswerChecker.evaluate(current, optionIds, texts));
             answered.add(current.getId());
             attempt.setCurrentQuestionStartedAt(now());
             current = firstUnanswered(questions, answered);
         }
         if (current == null) {
-            finish(attempt, questions.size());
+            finish(attempt, questions);
         }
         return new SubmitResult(attempt.getId(), quizId, !attempt.isInProgress());
     }
@@ -121,37 +120,39 @@ public class AttemptService {
 
         // Question timed out while the student was away (closed tab etc.): count it as unanswered.
         while (current != null && isExpired(attempt, current)) {
-            record(attempt, current, Set.of());
+            record(attempt, current, AnswerChecker.Given.NOTHING);
             answered.add(current.getId());
             attempt.setCurrentQuestionStartedAt(now());
             current = firstUnanswered(questions, answered);
         }
         if (current == null) {
-            finish(attempt, questions.size());
+            finish(attempt, questions);
             return TakeState.finished(attempt.getId());
         }
 
         long elapsed = Duration.between(attempt.getCurrentQuestionStartedAt(), now()).toSeconds();
         long remaining = Math.max(0, current.getTimeLimitSeconds() - elapsed);
-        List<OptionView> options = optionsAsShown(quiz, current, attempt.getId());
+        QuestionPresenter.Shown shown = QuestionPresenter.show(current, quiz.isShuffleQuestions(),
+                attempt.getId() * 31 + current.getId());
         return TakeState.question(new TakeQuestionDto(attempt.getId(), quiz.getId(), quiz.getTitle(),
                 current.getId(), answered.size() + 1, questions.size(), current.getType(), current.getText(),
-                current.getImageUrl(), options, current.getTimeLimitSeconds(), remaining));
+                current.getImageUrl(), shown.options(), shown.matches(), current.getTimeLimitSeconds(), remaining));
     }
 
-    private void record(Attempt attempt, Question question, Set<AnswerOption> selected) {
-        AttemptAnswer answer = new AttemptAnswer(question, selected, AnswerChecker.isCorrect(question, selected));
+    private void record(Attempt attempt, Question question, AnswerChecker.Given given) {
+        AttemptAnswer answer = new AttemptAnswer(question, given.selected(), given.text(), given.correct());
         answer.setAttempt(attempt);
         attemptAnswerRepository.save(answer);
     }
 
-    void finish(Attempt attempt, int totalQuestions) {
+    private void finish(Attempt attempt, List<Question> questions) {
+        int graded = (int) questions.stream().filter(q -> q.getType().isGraded()).count();
         List<AttemptAnswer> answers = attemptAnswerRepository.findByAttemptIdWithDetails(attempt.getId());
         int correct = (int) answers.stream().filter(AttemptAnswer::isCorrect).count();
         LocalDateTime now = now();
         attempt.setCorrectCount(correct);
-        attempt.setIncorrectCount(totalQuestions - correct);
-        attempt.setScorePercent(scorePercent(correct, totalQuestions));
+        attempt.setIncorrectCount(graded - correct);
+        attempt.setScorePercent(finalScore(correct, graded));
         attempt.setFinishedAt(now);
         attempt.setTimeSpentSeconds(Duration.between(attempt.getStartedAt(), now).toSeconds());
         attempt.setCompleted(true);
@@ -163,6 +164,11 @@ public class AttemptService {
             return 0;
         }
         return (int) Math.round(correct * 100.0 / total);
+    }
+
+    /** Score of a finished attempt: 100 when nothing in it is graded (only polls and open answers). */
+    static int finalScore(int correct, int graded) {
+        return graded == 0 ? 100 : scorePercent(correct, graded);
     }
 
     private boolean isExpired(Attempt attempt, Question question) {
@@ -181,23 +187,6 @@ public class AttemptService {
         List<Question> shuffled = new ArrayList<>(questions);
         Collections.shuffle(shuffled, new Random(attemptId));
         return shuffled;
-    }
-
-    /** The answers as this attempt shows them; shuffled ones are relabelled A, B, C… in their new order. */
-    private static List<OptionView> optionsAsShown(Quiz quiz, Question question, long attemptId) {
-        if (!quiz.isShuffleQuestions() || question.getType() == QuestionType.TRUE_FALSE) {
-            return question.getOptions().stream()
-                    .map(o -> new OptionView(o.getId(), o.getLetter(), o.getText()))
-                    .toList();
-        }
-        List<AnswerOption> shuffled = new ArrayList<>(question.getOptions());
-        Collections.shuffle(shuffled, new Random(attemptId * 31 + question.getId()));
-        List<OptionView> options = new ArrayList<>();
-        for (int i = 0; i < shuffled.size(); i++) {
-            AnswerOption o = shuffled.get(i);
-            options.add(new OptionView(o.getId(), String.valueOf((char) ('A' + i)), o.getText()));
-        }
-        return options;
     }
 
     private static Question firstUnanswered(List<Question> questions, Set<Long> answered) {
@@ -239,13 +228,15 @@ public class AttemptService {
             if (answer == null) {
                 continue; // question added after this attempt was made
             }
-            List<OptionView> correct = question.getOptions().stream().filter(AnswerOption::isCorrect)
+            List<OptionView> correct = !question.getType().isChoice() ? List.of()
+                    : question.getOptions().stream().filter(AnswerOption::isCorrect)
                     .map(AttemptService::view).toList();
             List<OptionView> selected = answer.getSelectedOptions().stream()
                     .sorted(Comparator.comparingInt(AnswerOption::getOrderIndex))
                     .map(AttemptService::view).toList();
             items.add(new QuizResultDto.Item(number++, question.getType(), question.getText(), question.getImageUrl(),
-                    selected, correct, answer.isCorrect(), question.getExplanation()));
+                    selected, correct, QuestionPresenter.given(question, answer.getTextAnswer()),
+                    QuestionPresenter.solution(question), question.getType().isGraded(), answer.isCorrect(), question.getExplanation()));
         }
         return new QuizResultDto(attempt.getId(), quiz.getId(), quiz.getTitle(),
                 quiz.getCategory() == null ? null : quiz.getCategory().getCode(),

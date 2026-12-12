@@ -30,7 +30,7 @@ public class AttemptApiController {
     public SubmitResult answer(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long quizId,
                                @Valid @RequestBody AnswerRequest request) {
         return attemptService.submitAnswer(quizId, request.attemptId(), me.getId(), request.questionId(),
-                request.optionIds());
+                request.optionIds(), request.texts());
     }
 
     @PostMapping("/attempts/{id}/exit")

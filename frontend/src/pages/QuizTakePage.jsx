@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { TextAnswer } from '../components/TextAnswer'
 import { useCountdown } from '../hooks/useCountdown'
 import { useI18n } from '../i18n/I18nProvider'
-import { answerText } from '../utils/answers'
+import { answerText, initialTexts, isTextType, textsReady } from '../utils/answers'
 import { clock } from '../utils/duration'
 
 export function QuizTakePage() {
@@ -42,22 +43,25 @@ function QuestionScreen({ q }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [selected, setSelected] = useState([])
+  const [texts, setTexts] = useState(() => initialTexts(q))
   const [sending, setSending] = useState(false)
   const [timedOut, setTimedOut] = useState(false)
   const [error, setError] = useState(null)
   const sent = useRef(false)
   const multiple = q.type === 'MULTIPLE_CHOICE'
   const trueFalse = q.type === 'TRUE_FALSE'
+  const typed = isTextType(q.type)
+  const ready = typed ? textsReady(texts) : selected.length > 0
   const last = q.number === q.total
 
-  async function send(optionIds) {
+  async function send(answer) {
     if (sent.current) return
     sent.current = true
     setSending(true)
     try {
       const result = await api(`/quizzes/${q.quizId}/take`, {
         method: 'POST',
-        json: { attemptId: q.attemptId, questionId: q.questionId, optionIds },
+        json: { attemptId: q.attemptId, questionId: q.questionId, ...answer },
       })
       if (result.finished) navigate(`/attempts/${result.attemptId}`, { replace: true })
       else await queryClient.invalidateQueries({ queryKey: ['take'] })
@@ -74,7 +78,7 @@ function QuestionScreen({ q }) {
       // Time is over: the answer counts as empty, whatever is selected.
       setTimedOut(true)
       setSelected([])
-      void send([])
+      void send({ optionIds: [] })
     },
     q.questionId,
   )
@@ -90,6 +94,7 @@ function QuestionScreen({ q }) {
   const toggleRef = useRef(toggle)
   toggleRef.current = toggle
   useEffect(() => {
+    if (typed) return
     function onKey(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       const target = e.target
@@ -103,7 +108,7 @@ function QuestionScreen({ q }) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [q.options])
+  }, [q.options, typed])
 
   async function exit() {
     if (!window.confirm(t('quiz.take.js.exitConfirm'))) return
@@ -119,7 +124,7 @@ function QuestionScreen({ q }) {
   const progress = Math.round(((q.number - 1) * 100) / q.total)
   const hint = timedOut
     ? t('quiz.take.js.timeUp')
-    : selected.length === 0
+    : typed || selected.length === 0
       ? ''
       : multiple
         ? `✓ ${t('quiz.take.js.selectedMany', tp('plural.answers', selected.length))}`
@@ -159,8 +164,8 @@ function QuestionScreen({ q }) {
           onSubmit={(e) => {
             e.preventDefault()
             // After the time is up, Next retries the empty answer if sending it failed.
-            if (timedOut) void send([])
-            else if (selected.length > 0) void send(selected)
+            if (timedOut) void send({ optionIds: [] })
+            else if (ready) void send(typed ? { texts } : { optionIds: selected })
           }}
         >
           {error && (
@@ -173,33 +178,38 @@ function QuestionScreen({ q }) {
             <div className="question-text" id="question-text">
               {q.text}
             </div>
-            <p className="muted select-hint">{t(multiple ? 'quiz.take.selectAll' : 'quiz.take.selectOne')}</p>
-            <div
-              className={`options${trueFalse ? ' options-tf' : ''}`}
-              role={multiple ? 'group' : 'radiogroup'}
-              aria-labelledby="question-text"
-            >
-              {q.options.map((o) => {
-                const checked = selected.includes(o.id)
-                return (
-                  <label
-                    key={o.id}
-                    className={`radio-option${multiple ? ' checkbox-option' : ''}${checked ? ' selected' : ''}`}
-                  >
-                    <input
-                      type={multiple ? 'checkbox' : 'radio'}
-                      name="optionId"
-                      value={o.id}
-                      checked={checked}
-                      disabled={sending}
-                      onChange={() => toggle(o.id)}
-                    />
-                    {!trueFalse && <span className="letter">{o.letter}</span>}
-                    <span className="option-text">{answerText(t, q.type, o)}</span>
-                  </label>
-                )
-              })}
-            </div>
+            <p className="muted select-hint">
+              {t(typed ? `quiz.take.hint.${q.type}` : multiple ? 'quiz.take.selectAll' : 'quiz.take.selectOne')}
+            </p>
+            {typed && <TextAnswer q={q} texts={texts} onChange={setTexts} disabled={sending || timedOut} />}
+            {!typed && (
+              <div
+                className={`options${trueFalse ? ' options-tf' : ''}`}
+                role={multiple ? 'group' : 'radiogroup'}
+                aria-labelledby="question-text"
+              >
+                {q.options.map((o) => {
+                  const checked = selected.includes(o.id)
+                  return (
+                    <label
+                      key={o.id}
+                      className={`radio-option${multiple ? ' checkbox-option' : ''}${checked ? ' selected' : ''}`}
+                    >
+                      <input
+                        type={multiple ? 'checkbox' : 'radio'}
+                        name="optionId"
+                        value={o.id}
+                        checked={checked}
+                        disabled={sending}
+                        onChange={() => toggle(o.id)}
+                      />
+                      {!trueFalse && <span className="letter">{o.letter}</span>}
+                      <span className="option-text">{answerText(t, q.type, o)}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
           </section>
 
           <div className="take-actions">
@@ -207,12 +217,12 @@ function QuestionScreen({ q }) {
               <div className="answer-hint" aria-live="polite" style={timedOut ? { color: 'var(--error)' } : undefined}>
                 {hint}
               </div>
-              <span className="muted small keyboard-hint">{t('quiz.take.keyboardHint')}</span>
+              {!typed && <span className="muted small keyboard-hint">{t('quiz.take.keyboardHint')}</span>}
             </div>
             <button
               type="submit"
               className={`btn btn-primary btn-wide${sending ? ' is-loading' : ''}`}
-              disabled={sending || (!timedOut && selected.length === 0)}
+              disabled={sending || (!timedOut && !ready)}
             >
               {t(last ? 'quiz.take.finish' : 'quiz.take.next')}
             </button>
