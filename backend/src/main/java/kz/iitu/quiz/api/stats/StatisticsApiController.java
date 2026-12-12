@@ -1,5 +1,10 @@
 package kz.iitu.quiz.api.stats;
 
+import org.springframework.web.bind.annotation.PathVariable;
+import kz.iitu.quiz.service.AttemptService;
+import kz.iitu.quiz.dto.StudentReportDto;
+import kz.iitu.quiz.dto.StudentAttemptDto;
+import java.util.List;
 import kz.iitu.quiz.config.AppUserDetails;
 import kz.iitu.quiz.dto.StatisticsDto;
 import kz.iitu.quiz.dto.StatsPeriod;
@@ -19,11 +24,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class StatisticsApiController {
 
     private final StatisticsService statisticsService;
+    private final AttemptService attemptService;
 
     @GetMapping("/api/v1/statistics")
     public StatisticsDto statistics(@AuthenticationPrincipal AppUserDetails me,
                                     @RequestParam(name = "quizId", required = false) Long quizId,
                                     @RequestParam(name = "period", defaultValue = "ALL") StatsPeriod period) {
         return statisticsService.getStatistics(me.getId(), quizId, period);
+    }
+
+    @GetMapping("/api/v1/statistics/quizzes/{quizId}/attempts")
+    public List<StudentAttemptDto> attempts(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long quizId,
+                                            @RequestParam(name = "period", defaultValue = "ALL") StatsPeriod period) {
+        return statisticsService.attempts(me.getId(), quizId, period);
+    }
+
+    /** One completed attempt with every answer, for the author of the quiz. */
+    @GetMapping("/api/v1/statistics/attempts/{attemptId}")
+    public StudentReportDto report(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long attemptId) {
+        return attemptService.getReport(attemptId, me.getId());
     }
 }

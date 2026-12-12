@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { BarChart } from '../components/BarChart'
 import { PeriodSelect, toPeriod } from '../components/PeriodSelect'
+import { StudentAttempts } from '../components/StudentAttempts'
 import { useI18n } from '../i18n/I18nProvider'
 import { downloadCsv } from '../utils/csv'
 import { clock } from '../utils/duration'
@@ -189,6 +190,7 @@ export function StatisticsPage() {
               )}
             </section>
           </div>
+          <StudentAttempts quizId={stats.selectedQuizId} period={period} />
         </>
       )}
     </main>

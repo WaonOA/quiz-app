@@ -1,5 +1,6 @@
 package kz.iitu.quiz.service;
 
+import kz.iitu.quiz.entity.Quiz;
 import kz.iitu.quiz.dto.*;
 import kz.iitu.quiz.entity.Attempt;
 import kz.iitu.quiz.entity.QuestionType;
@@ -62,6 +63,19 @@ public class StatisticsService {
                 avg == null ? 0 : (int) Math.round(avg), started, completed, completionRate,
                 distribution(selected, from), hardestQuestions(selected, from),
                 buildLeaderboard(attemptRepository.findCompletedForQuiz(selected, from)));
+    }
+
+    /** Every attempt at the teacher's quiz, newest first. */
+    public List<StudentAttemptDto> attempts(Long teacherId, Long quizId, StatsPeriod period) {
+        Quiz quiz = quizRepository.findById(quizId).orElseThrow(() -> new NotFoundException("error.quiz.notFound"));
+        if (!quiz.getAuthor().getId().equals(teacherId)) {
+            throw new AccessDeniedException("error.stats.notAuthor");
+        }
+        return attemptRepository.findForQuiz(quizId, period.from(LocalDateTime.now(clock))).stream()
+                .map(a -> new StudentAttemptDto(a.getId(), a.getStudent().getId(), a.getStudent().getFullName(),
+                        a.getStartedAt(), a.isCompleted(), a.getScorePercent() == null ? 0 : a.getScorePercent(),
+                        a.getCorrectCount(), a.getIncorrectCount(), a.getTimeSpentSeconds(), a.isLive()))
+                .toList();
     }
 
     private List<Long> distribution(Long quizId, LocalDateTime from) {

@@ -8,6 +8,7 @@ import { MyAttemptsPage } from '../pages/MyAttemptsPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { QuizBuilderPage } from '../pages/QuizBuilderPage'
 import { StatisticsPage } from '../pages/StatisticsPage'
+import { StudentReportPage } from '../pages/StudentReportPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
 import { QuizTakePage } from '../pages/QuizTakePage'
 import { ErrorPage } from '../pages/ErrorPage'
@@ -36,6 +37,7 @@ export const routes = [
               { path: 'quizzes/new', element: <QuizBuilderPage /> },
               { path: 'quizzes/:id/edit', element: <QuizBuilderPage /> },
               { path: 'statistics', element: <StatisticsPage /> },
+              { path: 'statistics/attempts/:id', element: <StudentReportPage /> },
               { path: 'live/:id/host', element: <LiveHostPage /> },
             ],
           },

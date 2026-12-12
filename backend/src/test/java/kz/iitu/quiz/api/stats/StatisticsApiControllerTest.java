@@ -1,5 +1,9 @@
 package kz.iitu.quiz.api.stats;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.http.MediaType;
 import com.jayway.jsonpath.JsonPath;
 import kz.iitu.quiz.support.ApiTestSupport;
 import org.junit.jupiter.api.Test;
@@ -57,5 +61,58 @@ class StatisticsApiControllerTest {
                         .header("Authorization", ApiTestSupport.registerBearer(mvc, "TEACHER")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("error.stats.notAuthor"));
+    }
+
+    /** Publishes a one-question quiz of a fresh teacher and lets a fresh student finish it: [teacher, quizId, attemptId]. */
+    private Object[] finishedAttempt() throws Exception {
+        String teacher = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        int category = JsonPath.read(mvc.perform(get("/api/v1/categories").header("Authorization", teacher))
+                .andReturn().getResponse().getContentAsString(), "$[0].id");
+        String quiz = "{\"title\":\"Report quiz\",\"description\":\"d\",\"categoryId\":" + category + ",\"publicQuiz\":true,\"questions\":["
+                + "{\"type\":\"SINGLE_CHOICE\",\"text\":\"Pick A\",\"timeLimitSeconds\":30,\"correctIndex\":0,"
+                + "\"options\":[{\"text\":\"A\"},{\"text\":\"B\"}]}]}";
+        int quizId = JsonPath.read(mvc.perform(multipart("/api/v1/quizzes").file(new MockMultipartFile("quiz", "",
+                        MediaType.APPLICATION_JSON_VALUE, quiz.getBytes())).param("publish", "true")
+                        .header("Authorization", teacher))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+        String student = ApiTestSupport.registerBearer(mvc, "STUDENT");
+        String take = mvc.perform(get("/api/v1/quizzes/" + quizId + "/take").header("Authorization", student))
+                .andReturn().getResponse().getContentAsString();
+        int attemptId = JsonPath.read(take, "$.question.attemptId");
+        int questionId = JsonPath.read(take, "$.question.questionId");
+        int wrong = JsonPath.read(take, "$.question.options[1].id");
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/take").header("Authorization", student)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"attemptId\":" + attemptId + ",\"questionId\":"
+                        + questionId + ",\"optionIds\":[" + wrong + "]}")).andExpect(status().isOk());
+        return new Object[]{teacher, quizId, attemptId};
+    }
+
+    @Test
+    void teacherSeesEveryAttemptAndItsAnswers() throws Exception {
+        Object[] a = finishedAttempt();
+        mvc.perform(get("/api/v1/statistics/quizzes/" + a[1] + "/attempts").header("Authorization", (String) a[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].attemptId").value(a[2]))
+                .andExpect(jsonPath("$[0].studentName").value("Test User"))
+                .andExpect(jsonPath("$[0].completed").value(true))
+                .andExpect(jsonPath("$[0].scorePercent").value(0));
+        mvc.perform(get("/api/v1/statistics/attempts/" + a[2]).header("Authorization", (String) a[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.studentName").value("Test User"))
+                .andExpect(jsonPath("$.result.quizTitle").value("Report quiz"))
+                .andExpect(jsonPath("$.result.items[0].selectedAnswers[0].text").value("B"))
+                .andExpect(jsonPath("$.result.items[0].correctAnswers[0].text").value("A"));
+    }
+
+    @Test
+    void anotherTeacherCannotReadTheReport() throws Exception {
+        Object[] a = finishedAttempt();
+        String other = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        for (String path : List.of("/api/v1/statistics/quizzes/" + a[1] + "/attempts", "/api/v1/statistics/attempts/" + a[2])) {
+            mvc.perform(get(path).header("Authorization", other))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("error.stats.notAuthor"));
+        }
     }
 }

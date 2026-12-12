@@ -208,7 +208,23 @@ public class AttemptService {
 
     @Transactional(readOnly = true)
     public QuizResultDto getResult(Long attemptId, Long studentId) {
-        Attempt attempt = loadOwnAttempt(attemptId, studentId);
+        return review(loadOwnAttempt(attemptId, studentId));
+    }
+
+    /** The same review for the author of the quiz. */
+    @Transactional(readOnly = true)
+    public StudentReportDto getReport(Long attemptId, Long teacherId) {
+        Attempt attempt = attemptRepository.findWithDetailsById(attemptId)
+                .orElseThrow(() -> new NotFoundException("error.attempt.notFound"));
+        if (!Objects.equals(attempt.getQuiz().getAuthor().getId(), teacherId)) {
+            throw new AccessDeniedException("error.stats.notAuthor");
+        }
+        return new StudentReportDto(attempt.getStudent().getId(), attempt.getStudent().getFullName(),
+                attempt.getFinishedAt(), review(attempt));
+    }
+
+    private QuizResultDto review(Attempt attempt) {
+        Long attemptId = attempt.getId();
         if (!attempt.isCompleted()) {
             throw new NotFoundException("error.attempt.notCompleted");
         }

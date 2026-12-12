@@ -37,6 +37,14 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
                                          @Param("from") LocalDateTime from,
                                          @Param("titlePattern") String titlePattern);
 
+    @Query("""
+            select a from Attempt a
+            join fetch a.student
+            where a.quiz.id = :quizId and a.startedAt >= :from
+            order by a.startedAt desc, a.id desc
+            """)
+    List<Attempt> findForQuiz(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
+
     // ---- statistics aggregates ----
 
     @Query("""

@@ -5,7 +5,10 @@ import { beforeEach, expect, test } from 'vitest'
 import { server } from '../test/server'
 import { renderApp, signIn, teacher } from '../test/renderApp'
 
-beforeEach(() => signIn(teacher))
+beforeEach(() => {
+  signIn(teacher)
+  server.use(http.get('/api/v1/statistics/quizzes/:id/attempts', () => HttpResponse.json([])))
+})
 
 const stats = (over = {}) => ({
   quizzes: [
@@ -72,4 +75,63 @@ test('Export CSV downloads the leaderboard and the hardest questions', async () 
   const text = await blob.text()
   expect(text).toContain('Dana,100,1:01')
   expect(text).toContain('Hard one,8,25')
+})
+
+const attempt = (over = {}) => ({
+  attemptId: 70,
+  studentId: 9,
+  studentName: 'Dana',
+  startedAt: '2026-12-01T10:15:00',
+  completed: true,
+  scorePercent: 50,
+  correctCount: 1,
+  incorrectCount: 1,
+  timeSpentSeconds: 61,
+  live: false,
+  ...over,
+})
+
+test('the teacher opens the answers of one student from the list of attempts', async () => {
+  server.use(
+    http.get('/api/v1/statistics', () => HttpResponse.json(stats({ leaderboard: [] }))),
+    http.get('/api/v1/statistics/quizzes/4/attempts', () =>
+      HttpResponse.json([attempt(), attempt({ attemptId: 71, studentName: 'Timur', completed: false })]),
+    ),
+    http.get('/api/v1/statistics/attempts/70', () =>
+      HttpResponse.json({
+        studentId: 9,
+        studentName: 'Dana',
+        finishedAt: '2026-12-01T10:16:01',
+        result: {
+          attemptId: 70,
+          quizId: 4,
+          quizTitle: 'Algebra',
+          scorePercent: 50,
+          correctCount: 1,
+          incorrectCount: 1,
+          timeSpentSeconds: 61,
+          live: false,
+          items: [
+            {
+              number: 1,
+              type: 'SINGLE_CHOICE',
+              questionText: '2 + 2 = ?',
+              correct: false,
+              selectedAnswers: [{ id: 1, letter: 'A', text: '5' }],
+              correctAnswers: [{ id: 2, letter: 'B', text: '4' }],
+            },
+          ],
+        },
+      }),
+    ),
+  )
+  renderApp('/statistics?quizId=4')
+  const unfinished = (await screen.findByText('Timur')).closest('tr')
+  expect(within(unfinished).getByText('Not finished')).toBeInTheDocument()
+  expect(within(unfinished).queryByRole('link')).not.toBeInTheDocument()
+  await userEvent.click(within(screen.getByText('Dana').closest('tr')).getByRole('link', { name: 'View' }))
+  expect(await screen.findByRole('heading', { name: 'Dana' })).toBeInTheDocument()
+  expect(screen.getByText('A. 5')).toBeInTheDocument()
+  expect(screen.getByText('B. 4')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Retry quiz' })).not.toBeInTheDocument()
 })

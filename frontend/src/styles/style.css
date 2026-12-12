@@ -1112,3 +1112,6 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 /* ---------- Explanations ---------- */
 .explanation-field { margin-top: 16px; }
 .explanation { margin: 8px 0 0; padding: 8px 10px; background: var(--panel); border-radius: var(--radius); white-space: pre-line; }
+
+/* ---------- Attempts of students ---------- */
+.student-attempts { margin-top: 32px; }
