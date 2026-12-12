@@ -35,6 +35,8 @@ public class DataInitializer implements CommandLineRunner {
         CATEGORIES.put("programming", "Programming");
         CATEGORIES.put("biology", "Biology");
         CATEGORIES.put("english", "English");
+        CATEGORIES.put("management", "Management");
+        CATEGORIES.put("finance", "Financial literacy");
     }
 
     private final UserRepository userRepository;
@@ -49,16 +51,20 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         migrate();
-        if (categoryRepository.count() == 0) {
-            CATEGORIES.forEach((code, name) -> categoryRepository.save(new Category(code, name)));
-        }
+        Set<String> existing = categoryRepository.findAll().stream().map(Category::getCode).collect(Collectors.toSet());
+        CATEGORIES.forEach((code, name) -> {
+            if (!existing.contains(code) && categoryRepository.findByName(name).isEmpty()) {
+                categoryRepository.save(new Category(code, name));
+            }
+        });
         Map<String, Category> categories = categoryRepository.findAll().stream()
                 .filter(c -> c.getCode() != null)
                 .collect(Collectors.toMap(Category::getCode, Function.identity()));
         if (userRepository.count() == 0) {
+            // Only into an empty database: a demo quiz that was deleted must not come back.
             seedDemo(categories);
+            seedLiveDemo(categories);
         }
-        seedLiveDemo(categories);
     }
 
     /**
