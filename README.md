@@ -11,6 +11,7 @@ Two parts:
 Features:
 - eight question types and lesson slides, with optional pictures and an explanation of the answer;
 - timed attempts, an attempt limit, shuffling, flashcards for revision;
+- own sets of study cards ("term — definition") with import from text and a **Learn** mode;
 - classes with assignments that open and close at a set time;
 - a question bank and import of questions from a table;
 - statistics for a quiz, a report for every student, and a question analysis: too easy, too hard, the most common
@@ -199,6 +200,11 @@ Everything the clients do goes through the JSON API under `/api/v1`.
 - **Repeating mistakes (student):** `GET /api/v1/review` gives the next due question without its answer,
   `POST /api/v1/review` checks an answer. A correct one moves the question on, a wrong one starts it over; a question
   that is not due gets 409 `error.review.notDue`.
+- **Card sets (both roles):** `/api/v1/card-sets` lists, creates, changes and deletes one's own sets. A set marked
+  `shared` can be learned by everyone who has its link; only the owner changes it.
+- **Learn mode:** `GET /api/v1/card-sets/{id}/learn` gives the next question, `POST` checks the answer, `DELETE` starts
+  over. A term is first chosen among options, then typed from memory; a mistake sends the card back to the start.
+  Seven cards are learned at a time.
 - **Student report:** `GET /api/v1/statistics/attempts/{id}` gives the author the answers of one attempt.
 - **Password reset:** `POST /api/v1/auth/forgot-password` always answers 204, so it does not tell who has an
   account; `POST /api/v1/auth/reset-password` with the token from the letter works once within an hour and
