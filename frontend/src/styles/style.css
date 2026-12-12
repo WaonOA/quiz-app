@@ -1213,3 +1213,14 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .analysis-options li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; max-width: 560px; }
 .tag-hard { background: var(--error-soft); border-color: transparent; color: var(--error); }
 .tag-easy { background: #FEF3C7; border-color: transparent; color: #92400E; }
+
+/* ---------- Repeating mistakes ---------- */
+.review-facts { margin-bottom: 28px; }
+.options.answered .radio-option { cursor: default; }
+.take-question .options.answered .radio-option.correct { border-color: var(--primary); background: var(--primary-soft); }
+.take-question .options.answered .radio-option.incorrect { border-color: var(--error); background: var(--error-soft); }
+.review-result { margin-top: 20px; padding: 14px 16px; border-left: 4px solid var(--primary); background: var(--primary-soft); border-radius: var(--radius-sm); }
+.review-result.wrong { border-color: var(--error); background: var(--error-soft); }
+.review-result p { margin: 8px 0 0; }
+.review-reminder { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.review-reminder p { margin: 0; }

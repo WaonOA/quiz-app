@@ -35,9 +35,14 @@ export function Navbar() {
               {t('nav.classes')}
             </NavLink>
             {user.role === 'STUDENT' && (
-              <NavLink className={tabClass} to="/attempts">
-                {t('nav.attempts')}
-              </NavLink>
+              <>
+                <NavLink className={tabClass} to="/attempts">
+                  {t('nav.attempts')}
+                </NavLink>
+                <NavLink className={tabClass} to="/review">
+                  {t('nav.review')}
+                </NavLink>
+              </>
             )}
             {user.role === 'TEACHER' && (
               <NavLink className={tabClass} to="/statistics">

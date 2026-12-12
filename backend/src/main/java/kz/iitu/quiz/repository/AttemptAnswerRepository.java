@@ -44,6 +44,20 @@ public interface AttemptAnswerRepository extends JpaRepository<AttemptAnswer, Lo
             """)
     List<Object[]> questionCorrectness(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
 
+    /** The student's mistakes in completed attempts and Live games, rows: [questionId, time of the last one]. */
+    @Query("""
+            select q.id, max(a.finishedAt)
+            from AttemptAnswer aa
+            join aa.question q
+            join aa.attempt a
+            where a.student.id = :studentId and a.completed = true and aa.correct = false
+              and q.type not in (kz.iitu.quiz.entity.QuestionType.OPEN, kz.iitu.quiz.entity.QuestionType.POLL,
+                                 kz.iitu.quiz.entity.QuestionType.SLIDE)
+            group by q.id
+            order by max(a.finishedAt), q.id
+            """)
+    List<Object[]> lastMistakes(@Param("studentId") Long studentId);
+
     /** Rows: [optionId, how often it was picked]. */
     @Query("""
             select o.id, count(aa)

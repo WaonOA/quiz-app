@@ -12,6 +12,7 @@ import { MyAttemptsPage } from '../pages/MyAttemptsPage'
 import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { QuizBuilderPage } from '../pages/QuizBuilderPage'
+import { ReviewPage } from '../pages/ReviewPage'
 import { StatisticsPage } from '../pages/StatisticsPage'
 import { StudentReportPage } from '../pages/StudentReportPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
@@ -57,6 +58,7 @@ export const routes = [
             children: [
               { path: 'quizzes/:id/take', element: <QuizTakePage /> },
               { path: 'attempts', element: <MyAttemptsPage /> },
+              { path: 'review', element: <ReviewPage /> },
               { path: 'attempts/:id', element: <QuizResultPage /> },
               { path: 'live/:id/play', element: <LivePlayerPage /> },
             ],

@@ -32,3 +32,10 @@ export function dateTime(lang, iso) {
     minute: '2-digit',
   }).format(date)
 }
+
+/** "2 дек." — the day only. */
+export function day(lang, iso) {
+  const date = new Date(iso)
+  if (lang === 'kk') return `${date.getDate()} ${KK_MONTHS[date.getMonth()]}`
+  return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(date)
+}

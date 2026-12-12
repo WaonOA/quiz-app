@@ -95,7 +95,8 @@ public class ApiSecurityConfig {
                         .requestMatchers("/api/v1/classes", "/api/v1/classes/**").hasRole("TEACHER")
                         // student area
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/join").hasRole("STUDENT")
-                        .requestMatchers("/api/v1/quizzes/*/take", "/api/v1/attempts", "/api/v1/attempts/**")
+                        .requestMatchers("/api/v1/quizzes/*/take", "/api/v1/attempts", "/api/v1/attempts/**",
+                                "/api/v1/review")
                         .hasRole("STUDENT")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

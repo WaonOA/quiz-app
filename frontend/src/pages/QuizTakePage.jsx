@@ -2,10 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { ChoiceOptions } from '../components/ChoiceOptions'
 import { TextAnswer } from '../components/TextAnswer'
 import { useCountdown } from '../hooks/useCountdown'
 import { useI18n } from '../i18n/I18nProvider'
-import { answerText, initialTexts, isTextType, textsReady } from '../utils/answers'
+import { initialTexts, isTextType, textsReady } from '../utils/answers'
 import { clock } from '../utils/duration'
 
 export function QuizTakePage() {
@@ -49,7 +50,6 @@ function QuestionScreen({ q }) {
   const [error, setError] = useState(null)
   const sent = useRef(false)
   const multiple = q.type === 'MULTIPLE_CHOICE'
-  const trueFalse = q.type === 'TRUE_FALSE'
   const typed = isTextType(q.type)
   const slide = q.type === 'SLIDE'
   const ready = slide || (typed ? textsReady(texts) : selected.length > 0)
@@ -191,34 +191,7 @@ function QuestionScreen({ q }) {
                 t(typed ? `quiz.take.hint.${q.type}` : multiple ? 'quiz.take.selectAll' : 'quiz.take.selectOne')}
             </p>
             {typed && <TextAnswer q={q} texts={texts} onChange={setTexts} disabled={sending || timedOut} />}
-            {!typed && !slide && (
-              <div
-                className={`options${trueFalse ? ' options-tf' : ''}`}
-                role={multiple ? 'group' : 'radiogroup'}
-                aria-labelledby="question-text"
-              >
-                {q.options.map((o) => {
-                  const checked = selected.includes(o.id)
-                  return (
-                    <label
-                      key={o.id}
-                      className={`radio-option${multiple ? ' checkbox-option' : ''}${checked ? ' selected' : ''}`}
-                    >
-                      <input
-                        type={multiple ? 'checkbox' : 'radio'}
-                        name="optionId"
-                        value={o.id}
-                        checked={checked}
-                        disabled={sending}
-                        onChange={() => toggle(o.id)}
-                      />
-                      {!trueFalse && <span className="letter">{o.letter}</span>}
-                      <span className="option-text">{answerText(t, q.type, o)}</span>
-                    </label>
-                  )
-                })}
-              </div>
-            )}
+            {!typed && !slide && <ChoiceOptions q={q} selected={selected} onToggle={toggle} disabled={sending} />}
           </section>
 
           <div className="take-actions">

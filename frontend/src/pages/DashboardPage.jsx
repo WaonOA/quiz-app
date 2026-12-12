@@ -40,9 +40,28 @@ export function DashboardPage() {
         </div>
       )}
 
+      {!isTeacher && <ReviewReminder />}
       {isTeacher ? <MyQuizzes /> : <JoinBoxes />}
       <Catalog isStudent={!isTeacher} />
     </main>
+  )
+}
+
+/** Shown only on the days when some mistakes are to be repeated. */
+function ReviewReminder() {
+  const { t, tp } = useI18n()
+  const { data } = useQuery({ queryKey: ['review', 'summary'], queryFn: () => api('/review') })
+  if (!data?.due) return null
+  return (
+    <section className="panel review-reminder">
+      <div>
+        <h2>{t('review.title')}</h2>
+        <p className="muted">{t('review.waiting', tp('plural.questions', data.due))}</p>
+      </div>
+      <Link className="btn btn-primary" to="/review">
+        {t('review.start')}
+      </Link>
+    </section>
   )
 }
 

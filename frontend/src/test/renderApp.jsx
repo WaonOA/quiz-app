@@ -18,6 +18,9 @@ export function signIn(user) {
       HttpResponse.json({ accessToken: 'A', refreshToken: 'R', expiresIn: 900, user }),
     ),
     http.get('/api/v1/me', () => HttpResponse.json(user)),
+    http.get('/api/v1/review', () =>
+      HttpResponse.json({ due: 0, learning: 0, learned: 0, nextDue: null, question: null }),
+    ),
   )
 }
 
