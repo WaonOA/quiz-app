@@ -31,6 +31,7 @@ export function emptyForm() {
 export function toDraft(form) {
   return {
     ...form,
+    title: form.title ?? '',
     description: form.description ?? '',
     questions: (form.questions ?? []).map(toDraftQuestion),
   }

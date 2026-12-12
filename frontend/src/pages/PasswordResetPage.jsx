@@ -5,6 +5,7 @@ import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { AuthShell } from '../layout/AuthShell'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 /** A form with one field; after a successful request only the message `done` is left. */
 function OneFieldPage({ title, hint, done, field, inputProps, submitText, onSubmit }) {
@@ -12,6 +13,8 @@ function OneFieldPage({ title, hint, done, field, inputProps, submitText, onSubm
   const [value, setValue] = useState('')
   const [errors, setErrors] = useState(NO_ERRORS)
   const [state, setState] = useState('idle')
+
+  usePageTitle(title)
 
   async function submit(e) {
     e.preventDefault()

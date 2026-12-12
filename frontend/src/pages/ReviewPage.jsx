@@ -7,11 +7,13 @@ import { TextAnswer } from '../components/TextAnswer'
 import { useI18n } from '../i18n/I18nProvider'
 import { initialTexts, isTextType, textsLabel, textsReady } from '../utils/answers'
 import { day } from '../utils/date'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 /** Training on one's own mistakes: one question after another while any is due. */
 export function ReviewPage() {
   const { t, lang } = useI18n()
-  const { data, refetch, dataUpdatedAt } = useQuery({
+  const query = useQuery({
     queryKey: ['review', 'next'],
     queryFn: () => api('/review'),
     gcTime: 0,
@@ -19,7 +21,9 @@ export function ReviewPage() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
-  if (!data) return null
+  const { data, refetch, dataUpdatedAt } = query
+  usePageTitle(t('review.title'))
+  if (!data) return <PageStatus query={query} />
 
   return (
     <main className="container container-narrow take-page review-page">

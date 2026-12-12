@@ -5,18 +5,22 @@ import { AttemptReview, AttemptScore } from '../components/AttemptReview'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../utils/category'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 export function QuizResultPage() {
   const { id } = useParams()
   const { t, has } = useI18n()
   const query = useQuery({ queryKey: ['attempt', id], queryFn: () => api(`/attempts/${id}`) })
 
+  usePageTitle(query.data?.quizTitle)
+
   if (query.error instanceof ApiError) {
     if (query.error.status === 403 || query.error.status === 404) return <ErrorPage status={query.error.status} />
     return <ErrorPage status={500} />
   }
   const result = query.data
-  if (!result) return null
+  if (!result) return <PageStatus query={query} />
 
   return (
     <main className="container">

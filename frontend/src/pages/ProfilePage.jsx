@@ -4,11 +4,13 @@ import { Avatar, AvatarPicker } from '../components/Avatar'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 /** The signed-in user's account: name and password. */
 export function ProfilePage() {
   const { t } = useI18n()
   const { user } = useAuth()
+  usePageTitle(t('profile.title'))
   return (
     <main className="container profile-page">
       <div className="page-header">

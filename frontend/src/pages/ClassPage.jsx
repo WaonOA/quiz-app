@@ -7,6 +7,8 @@ import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { dateTime } from '../utils/date'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 /** One class of the teacher: its students, the quizzes assigned to them and the results. */
 export function ClassPage() {
@@ -26,12 +28,14 @@ export function ClassPage() {
     },
   })
 
-  if (query.error) {
-    const status = query.error instanceof ApiError ? query.error.status : 500
+  usePageTitle(query.data?.name)
+
+  if (query.error instanceof ApiError) {
+    const { status } = query.error
     return <ErrorPage status={status === 403 || status === 404 ? status : 500} />
   }
   const room = query.data
-  if (!room) return null
+  if (!room) return <PageStatus query={query} />
 
   const confirmRemove = (question, path) => {
     if (window.confirm(question)) remove.mutate(path)

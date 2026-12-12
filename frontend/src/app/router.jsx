@@ -1,30 +1,36 @@
+import { lazy } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
-import { CardSetEditPage } from '../pages/CardSetEditPage'
 import { CardSetPage } from '../pages/CardSetPage'
 import { CardSetsPage } from '../pages/CardSetsPage'
 import { ClassesPage } from '../pages/ClassesPage'
-import { ClassPage } from '../pages/ClassPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { FlashcardsPage } from '../pages/FlashcardsPage'
 import { GuestJoinPage } from '../pages/GuestJoinPage'
 import { LearnPage } from '../pages/LearnPage'
-import { LiveHostPage } from '../pages/LiveHostPage'
-import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { MyAttemptsPage } from '../pages/MyAttemptsPage'
 import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPage'
 import { ProfilePage } from '../pages/ProfilePage'
-import { QuizBuilderPage } from '../pages/QuizBuilderPage'
 import { ReviewPage } from '../pages/ReviewPage'
-import { StatisticsPage } from '../pages/StatisticsPage'
-import { StudentReportPage } from '../pages/StudentReportPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
 import { QuizTakePage } from '../pages/QuizTakePage'
+import { CrashPage } from '../pages/CrashPage'
 import { ErrorPage } from '../pages/ErrorPage'
 import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards'
 
-export const routes = [
+// Loaded when they are opened: a student on a phone does not need the quiz editor.
+const ClassPage = lazy(() => import('../pages/ClassPage').then((m) => ({ default: m.ClassPage })))
+const LiveHostPage = lazy(() => import('../pages/LiveHostPage').then((m) => ({ default: m.LiveHostPage })))
+const LivePlayerPage = lazy(() => import('../pages/LivePlayerPage').then((m) => ({ default: m.LivePlayerPage })))
+const QuizBuilderPage = lazy(() => import('../pages/QuizBuilderPage').then((m) => ({ default: m.QuizBuilderPage })))
+const StatisticsPage = lazy(() => import('../pages/StatisticsPage').then((m) => ({ default: m.StatisticsPage })))
+const StudentReportPage = lazy(() =>
+  import('../pages/StudentReportPage').then((m) => ({ default: m.StudentReportPage })),
+)
+const CardSetEditPage = lazy(() => import('../pages/CardSetEditPage').then((m) => ({ default: m.CardSetEditPage })))
+
+const pages = [
   {
     element: <GuestOnly />,
     children: [
@@ -78,6 +84,8 @@ export const routes = [
     ],
   },
 ]
+
+export const routes = [{ errorElement: <CrashPage />, children: pages }]
 
 export function createAppRouter() {
   return createBrowserRouter(routes)

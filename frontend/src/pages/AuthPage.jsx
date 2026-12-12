@@ -5,9 +5,11 @@ import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { TopControls } from '../layout/TopControls'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 export function AuthPage({ mode }) {
   const { t } = useI18n()
+  usePageTitle(t(mode === 'login' ? 'nav.login' : 'auth.register.title'))
   return (
     <div className="auth-shell">
       <header className="auth-top">

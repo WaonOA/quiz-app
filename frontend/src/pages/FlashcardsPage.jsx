@@ -5,13 +5,17 @@ import { Deck } from '../components/Deck'
 import { useI18n } from '../i18n/I18nProvider'
 import { answerText, textsLabel } from '../utils/answers'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 export function FlashcardsPage() {
   const { id } = useParams()
   const { t } = useI18n()
-  const { data, error } = useQuery({ queryKey: ['cards', id], queryFn: () => api(`/quizzes/${id}/cards`) })
+  const query = useQuery({ queryKey: ['cards', id], queryFn: () => api(`/quizzes/${id}/cards`) })
+  const { data, error } = query
+  usePageTitle(data?.quizTitle)
   if (error instanceof ApiError) return <ErrorPage status={error.status} code={error.body?.code} />
-  if (!data) return null
+  if (!data) return <PageStatus query={query} />
   return (
     <main className="container container-narrow">
       <div className="page-header">

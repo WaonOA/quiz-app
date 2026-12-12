@@ -7,6 +7,8 @@ import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../utils/category'
 import { dateTime } from '../utils/date'
 import { clock } from '../utils/duration'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { QueryStatus } from '../components/QueryStatus'
 
 export function MyAttemptsPage() {
   const { t, has, lang } = useI18n()
@@ -19,6 +21,8 @@ export function MyAttemptsPage() {
     queryFn: () => api(`/attempts?${new URLSearchParams({ ...(q ? { q } : {}), period })}`),
     placeholderData: keepPreviousData,
   })
+
+  usePageTitle(t('nav.attempts'))
 
   const apply = (next) => {
     const merged = { q: next.q ?? q, period: next.period ?? period }
@@ -48,6 +52,7 @@ export function MyAttemptsPage() {
         )}
       </div>
 
+      <QueryStatus query={query} />
       {data && data.totalAttempts === 0 && !q && period === 'ALL' && (
         <div className="empty-state">
           <h3>{t('attempts.empty.title')}</h3>

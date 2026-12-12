@@ -6,13 +6,17 @@ import { GeneralErrors } from '../components/FieldError'
 import { toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 export function CardSetPage() {
   const { id } = useParams()
   const { t, tp } = useI18n()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { data, error } = useQuery({ queryKey: ['card-sets', id], queryFn: () => api(`/card-sets/${id}`) })
+  const query = useQuery({ queryKey: ['card-sets', id], queryFn: () => api(`/card-sets/${id}`) })
+  const { data, error } = query
+  usePageTitle(data?.title)
   const remove = useMutation({
     mutationFn: () => api(`/card-sets/${id}`, { method: 'DELETE' }),
     onSuccess: async () => {
@@ -21,7 +25,7 @@ export function CardSetPage() {
     },
   })
   if (error instanceof ApiError) return <ErrorPage status={error.status} code={error.body?.code} />
-  if (!data) return null
+  if (!data) return <PageStatus query={query} />
 
   return (
     <main className="container container-narrow">

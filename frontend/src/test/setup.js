@@ -41,6 +41,7 @@ function readBlob(blob) {
 }
 
 beforeAll(() => {
+  window.scrollTo = () => {} // jsdom has no layout
   server.listen({ onUnhandledFrame: 'error' })
   // After listen: MSW reads the request body itself, so it must already be Node's FormData.
   globalThis.fetch = sendableFetch(globalThis.fetch)

@@ -23,12 +23,14 @@ import { useLiveSocket } from '../live/useLiveSocket'
 import { isTextType } from '../utils/answers'
 import { isLocalHost } from '../utils/host'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 export function LiveHostPage() {
   const { id } = useParams()
   const info = useQuery({ queryKey: ['live', id, 'host'], queryFn: () => api(`/live/${id}/host`) })
   if (info.error instanceof ApiError) return <ErrorPage status={info.error.status} code={info.error.body?.code} />
-  if (!info.data) return null
+  if (!info.data) return <PageStatus query={info} />
   return <HostGame info={info.data} />
 }
 
@@ -38,6 +40,7 @@ function HostGame({ info }) {
   const toast = useToast()
   const [s, dispatch] = useReducer(hostReducer, initialHost)
   const id = info.sessionId
+  usePageTitle(t('common.live'))
   const topic = (name) => `/topic/live/${id}/${name}`
 
   const { status, send } = useLiveSocket(

@@ -9,6 +9,7 @@ import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { AuthShell } from '../layout/AuthShell'
 import { AVATARS } from '../utils/avatars'
+import { usePageTitle } from '../hooks/usePageTitle'
 
 /** `/join?pin=…`: a Live game by PIN. Without an account only a name is needed; students join as themselves. */
 export function GuestJoinPage() {
@@ -21,6 +22,8 @@ export function GuestJoinPage() {
   const [avatar, setAvatar] = useState(() => AVATARS[Math.floor(Math.random() * AVATARS.length)])
   const [errors, setErrors] = useState(NO_ERRORS)
   const [busy, setBusy] = useState(false)
+
+  usePageTitle(t('guest.title'))
 
   if (!ready) return null
   if (user?.role === 'TEACHER') return <Navigate to="/dashboard" replace />

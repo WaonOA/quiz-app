@@ -7,12 +7,14 @@ import { GeneralErrors } from '../components/FieldError'
 import { toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 /** Learning a card set: every term is first chosen among options, then typed from memory. */
 export function LearnPage() {
   const { id } = useParams()
   const { t } = useI18n()
-  const { data, error, refetch, dataUpdatedAt } = useQuery({
+  const query = useQuery({
     queryKey: ['learn', id],
     queryFn: () => api(`/card-sets/${id}/learn`),
     gcTime: 0,
@@ -20,12 +22,14 @@ export function LearnPage() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+  const { data, error, refetch, dataUpdatedAt } = query
+  usePageTitle(t('learn.title'))
   const restart = useMutation({
     mutationFn: () => api(`/card-sets/${id}/learn`, { method: 'DELETE' }),
     onSuccess: () => refetch(),
   })
   if (error instanceof ApiError) return <ErrorPage status={error.status} code={error.body?.code} />
-  if (!data) return null
+  if (!data) return <PageStatus query={query} />
 
   return (
     <main className="container container-narrow take-page review-page">

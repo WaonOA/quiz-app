@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { FieldError, GeneralErrors } from '../components/FieldError'
@@ -8,6 +8,10 @@ import { WordUpload } from '../components/WordUpload'
 import { useI18n } from '../i18n/I18nProvider'
 import { MAX_CARDS, MAX_DEFINITION, MAX_TERM, parseCards } from '../utils/importCards'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
+import { useShowFirstError } from '../hooks/useShowFirstError'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 
 const row = (card = {}) => ({
   key: crypto.getRandomValues(new Uint32Array(2)).join('-'),
@@ -22,16 +26,17 @@ const isBlank = (card) => !card.term.trim() && !card.definition.trim()
 export function CardSetEditPage() {
   const { id } = useParams()
   // gcTime 0: the form starts from what is saved now, not from an old copy.
-  const { data, error } = useQuery({
+  const query = useQuery({
     queryKey: ['card-sets', id, 'edit'],
     queryFn: () => api(`/card-sets/${id}`),
     enabled: id !== undefined,
     gcTime: 0,
     staleTime: Infinity,
   })
+  const { data, error } = query
   if (error instanceof ApiError) return <ErrorPage status={error.status} code={error.body?.code} />
   if (id === undefined) return <SetForm key="new" />
-  if (!data) return null
+  if (!data) return <PageStatus query={query} />
   if (!data.mine) return <ErrorPage status={403} code="error.cardSet.notOwner" />
   return <SetForm key={id} id={id} saved={data} />
 }
@@ -47,12 +52,18 @@ function SetForm({ id, saved }) {
   const save = useMutation({
     mutationFn: (json) => api(id ? `/card-sets/${id}` : '/card-sets', { method: id ? 'PUT' : 'POST', json }),
     onSuccess: async (created) => {
+      markSaved()
       await queryClient.invalidateQueries({ queryKey: ['card-sets'] })
       navigate(`/sets/${id ?? created.id}`)
     },
   })
   const [fromWord, setFromWord] = useState(null)
-  const errors = save.error ? toFormErrors(save.error) : NO_ERRORS
+  const content = JSON.stringify([title, description, shared, cards.filter((c) => !isBlank(c))])
+  const [start] = useState(content)
+  const markSaved = useUnsavedChanges(content !== start)
+  usePageTitle(title || t('sets.new'))
+  const errors = useMemo(() => (save.error ? toFormErrors(save.error) : NO_ERRORS), [save.error])
+  useShowFirstError(errors, '#set-form')
 
   function change(next) {
     // The errors name cards by number, so they are wrong once the list changes.
@@ -93,7 +104,7 @@ function SetForm({ id, saved }) {
           <h1>{t(id ? 'sets.edit' : 'sets.new')}</h1>
         </div>
       </div>
-      <form onSubmit={submit} noValidate>
+      <form id="set-form" onSubmit={submit} noValidate>
         {save.isError && <GeneralErrors errors={errors} />}
         <div className="form-group">
           <label htmlFor="setTitle">{t('sets.name')}</label>

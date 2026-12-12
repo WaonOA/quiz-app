@@ -10,3 +10,25 @@ button.lang-option {
 .option-edit:has(.input.is-invalid) {
   border-color: var(--error);
 }
+
+.load-failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+/* A quick answer needs no "loading": it appears only when the wait is noticeable. */
+.loading { display: flex; align-items: center; gap: 10px; padding: 24px 0; animation: appear .2s .4s both; }
+@keyframes appear { from { opacity: 0; } }
+/* Fingers need bigger targets than a mouse. */
+@media (pointer: coarse), (max-width: 480px) {
+  .lang-option { min-height: 32px; min-width: 38px; }
+  .nav-logout { min-height: 36px; }
+}
+
+/* On a phone the search goes under its heading instead of squeezing it. */
+@media (max-width: 600px) {
+  .section-title:has(.catalog-filters) { flex-wrap: wrap; }
+  .section-title > .catalog-filters { width: 100%; }
+  .catalog-filters > .input, .catalog-filters > .select { flex: 1 1 130px; width: auto; min-width: 0; }
+  /* Wide tables scroll sideways, so a name need not be broken into syllables. */
+  .table-wrap .table td:first-child { min-width: 140px; }
+  .table .tag, .table .num { white-space: nowrap; overflow-wrap: normal; }
+  /* The header with its tabs is a quarter of the screen: let it scroll away. */
+  .navbar { position: static; }
+}

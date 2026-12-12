@@ -5,6 +5,8 @@ import { AttemptReview, AttemptScore } from '../components/AttemptReview'
 import { useI18n } from '../i18n/I18nProvider'
 import { dateTime } from '../utils/date'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 /** One student's answers, for the author of the quiz. */
 export function StudentReportPage() {
@@ -12,12 +14,14 @@ export function StudentReportPage() {
   const { t, lang } = useI18n()
   const query = useQuery({ queryKey: ['report', id], queryFn: () => api(`/statistics/attempts/${id}`) })
 
-  if (query.error) {
-    const status = query.error instanceof ApiError ? query.error.status : 500
+  usePageTitle(query.data?.studentName)
+
+  if (query.error instanceof ApiError) {
+    const { status } = query.error
     return <ErrorPage status={status === 403 || status === 404 ? status : 500} />
   }
   const report = query.data
-  if (!report) return null
+  if (!report) return <PageStatus query={query} />
   const { result } = report
 
   return (

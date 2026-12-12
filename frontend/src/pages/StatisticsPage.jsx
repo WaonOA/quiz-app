@@ -8,6 +8,8 @@ import { StudentAttempts } from '../components/StudentAttempts'
 import { useI18n } from '../i18n/I18nProvider'
 import { downloadCsv } from '../utils/csv'
 import { clock } from '../utils/duration'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { QueryStatus } from '../components/QueryStatus'
 
 const BUCKET_LABELS = ['0–20', '21–40', '41–60', '61–80', '81–100']
 
@@ -21,6 +23,8 @@ export function StatisticsPage() {
     queryFn: () => api(`/statistics?${new URLSearchParams({ ...(quizId ? { quizId } : {}), period })}`),
     placeholderData: keepPreviousData,
   })
+
+  usePageTitle(t('nav.statistics'))
 
   const apply = (next) => {
     const id = next.quizId ?? quizId
@@ -77,6 +81,7 @@ export function StatisticsPage() {
         )}
       </div>
 
+      <QueryStatus query={query} />
       {stats && stats.selectedQuizId === null && (
         <div className="empty-state">
           <h3>{t('dashboard.myQuizzes.empty.title')}</h3>

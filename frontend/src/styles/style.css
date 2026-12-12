@@ -528,7 +528,7 @@ p { margin: 0 0 .75rem; }
 .status-incorrect { color: var(--error); font-weight: 700; }
 
 /* ---------- tables ---------- */
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
 .table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .table th {
     background: var(--panel);

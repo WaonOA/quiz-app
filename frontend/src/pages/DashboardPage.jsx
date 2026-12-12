@@ -8,6 +8,8 @@ import { QuizCard } from '../components/QuizCard'
 import { useDebounced } from '../hooks/useDebounced'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../utils/category'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { QueryStatus } from '../components/QueryStatus'
 
 function errorText(t, error) {
   return error instanceof ApiError ? t(error.body.code, ...error.body.args) : t('error.generic.text')
@@ -19,6 +21,7 @@ export function DashboardPage() {
   const location = useLocation()
   const success = location.state?.success
   const isTeacher = user?.role === 'TEACHER'
+  usePageTitle(t('nav.dashboard'))
 
   return (
     <main className="container">
@@ -150,6 +153,7 @@ function MyQuizzes() {
           {errorText(t, failed)}
         </div>
       )}
+      <QueryStatus query={mine} />
       {mine.data && mine.data.length === 0 && (
         <div className="empty-state">
           <h3>{t('dashboard.myQuizzes.empty.title')}</h3>
@@ -281,6 +285,7 @@ function Catalog({ isStudent }) {
         </div>
       </div>
 
+      <QueryStatus query={quizzes} />
       {shown && shown.length === 0 && (
         <div className="empty-state">
           <h3>{t('dashboard.catalog.empty.title')}</h3>

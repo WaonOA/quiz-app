@@ -23,12 +23,14 @@ import { useLiveCountdown } from '../live/useLiveCountdown'
 import { useLiveSocket } from '../live/useLiveSocket'
 import { initialTexts, isTextType, textsLabel, textsReady } from '../utils/answers'
 import { ErrorPage } from './ErrorPage'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 export function LivePlayerPage() {
   const { id } = useParams()
   const info = useQuery({ queryKey: ['live', id, 'player'], queryFn: () => api(`/live/${id}/player`) })
   if (info.error instanceof ApiError) return <ErrorPage status={info.error.status} code={info.error.body?.code} />
-  if (!info.data) return null
+  if (!info.data) return <PageStatus query={info} />
   return <PlayerGame info={info.data} />
 }
 
@@ -47,6 +49,7 @@ function PlayerGame({ info }) {
   const stateRef = useRef(s)
   stateRef.current = s
   const id = info.sessionId
+  usePageTitle(t('common.live'))
   const topic = (name) => `/topic/live/${id}/${name}`
 
   const { status, send } = useLiveSocket(

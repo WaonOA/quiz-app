@@ -8,6 +8,8 @@ import { useCountdown } from '../hooks/useCountdown'
 import { useI18n } from '../i18n/I18nProvider'
 import { initialTexts, isTextType, textsReady } from '../utils/answers'
 import { clock } from '../utils/duration'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
 
 export function QuizTakePage() {
   const { id } = useParams()
@@ -21,19 +23,21 @@ export function QuizTakePage() {
     refetchOnWindowFocus: false,
   })
 
-  if (take.error) {
-    const body = take.error instanceof ApiError ? take.error.body : null
+  usePageTitle(take.data?.question?.quizTitle)
+
+  if (take.error instanceof ApiError) {
+    const { body } = take.error
     return (
       <main className="container error-page">
         <div className="error-illustration" aria-hidden="true">
           ⚠️
         </div>
         <h1>{t('error.generic.title')}</h1>
-        <p className="muted">{body ? t(body.code, ...body.args) : t('error.generic.text')}</p>
+        <p className="muted">{t(body.code, ...body.args)}</p>
       </main>
     )
   }
-  if (!take.data) return null
+  if (!take.data) return <PageStatus query={take} />
   if (take.data.finishedAttemptId) return <Navigate to={`/attempts/${take.data.finishedAttemptId}`} replace />
   if (!take.data.question) return null
   return <QuestionScreen key={take.data.question.questionId} q={take.data.question} />

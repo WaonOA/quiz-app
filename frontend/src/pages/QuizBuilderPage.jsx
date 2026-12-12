@@ -14,6 +14,10 @@ import { categoryLabel } from '../utils/category'
 import { ErrorPage } from './ErrorPage'
 import { ApiError } from '../api/client'
 import { classroomLink } from '../utils/classroom'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { PageStatus } from '../components/QueryStatus'
+import { useShowFirstError } from '../hooks/useShowFirstError'
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges'
 
 export function QuizBuilderPage() {
   const { id } = useParams()
@@ -32,7 +36,7 @@ export function QuizBuilderPage() {
   if (loaded.error instanceof ApiError && (loaded.error.status === 403 || loaded.error.status === 404)) {
     return <ErrorPage status={loaded.error.status} />
   }
-  if (!loaded.data) return null
+  if (!loaded.data) return <PageStatus query={loaded} />
   return <Builder key={quizId ?? 'new'} quizId={quizId} quiz={loaded.data.quiz} initial={loaded.data.form} />
 }
 
@@ -42,7 +46,11 @@ function Builder({ quizId, quiz, initial }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [form, setForm] = useState(() => S.toDraft(initial))
+  const [start] = useState(form)
+  const saved = useUnsavedChanges(form !== start)
+  usePageTitle(form.title || t('quiz.builder.create'))
   const [errors, setErrors] = useState(NO_ERRORS)
+  useShowFirstError(errors, '#quiz-form')
   const [imageErrors, setImageErrors] = useState({})
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/categories') })
 
@@ -60,12 +68,14 @@ function Builder({ quizId, quiz, initial }) {
       return saveQuiz(S.toForm(form), images, { id: quizId, publish })
     },
     onSuccess: async (_saved, publish) => {
+      saved()
       await queryClient.invalidateQueries({ queryKey: ['quizzes'] })
       navigate('/dashboard', { state: { success: publish ? 'quiz.builder.published' : 'quiz.builder.saved' } })
     },
     onError: (error) => {
-      setErrors(toFormErrors(error))
-      window.scrollTo?.({ top: 0, behavior: 'smooth' })
+      const found = toFormErrors(error)
+      setErrors(found)
+      if (!Object.keys(found.fields).length) window.scrollTo?.({ top: 0, behavior: 'smooth' })
     },
   })
 
@@ -83,6 +93,8 @@ function Builder({ quizId, quiz, initial }) {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }))
   const field = (name) => errors.fields[name]
   const published = quiz?.status === 'PUBLISHED'
+  const wrong = Object.keys(errors.fields).flatMap((name) => name.match(/^questions\[(\d+)]/)?.[1] ?? [])
+  const wrongNumbers = [...new Set(wrong.map((i) => Number(i) + 1))].sort((a, b) => a - b)
 
   return (
     <main className="container">
@@ -334,6 +346,9 @@ function Builder({ quizId, quiz, initial }) {
           >
             {t('quiz.builder.publish')}
           </button>
+          {wrongNumbers.length > 0 && (
+            <span className="field-error">{t('quiz.builder.fixQuestions', wrongNumbers.join(', '))}</span>
+          )}
           <span className="spacer" />
           <Link className="btn btn-secondary" to="/dashboard">
             {t('common.cancel')}

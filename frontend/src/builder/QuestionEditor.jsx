@@ -140,6 +140,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
                   className={`input${textError ? ' is-invalid' : ''}`}
                   maxLength={500}
                   placeholder={t('quiz.builder.answer')}
+                  aria-label={t('quiz.builder.answer.label', q.type === 'ORDERING' ? j + 1 : LETTERS[j])}
                   value={trueFalse ? t(j === 0 ? 'common.answer.true' : 'common.answer.false') : o.text}
                   readOnly={trueFalse}
                   onChange={(e) => actions.setOptionText(j, e.target.value)}
@@ -153,6 +154,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
                       className={`input${textError ? ' is-invalid' : ''}`}
                       maxLength={500}
                       placeholder={t('quiz.builder.match')}
+                      aria-label={t('quiz.builder.match.label', LETTERS[j])}
                       value={o.matchText}
                       onChange={(e) => actions.setMatchText(j, e.target.value)}
                     />

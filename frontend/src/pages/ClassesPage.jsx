@@ -7,12 +7,15 @@ import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { dateTime } from '../utils/date'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { QueryStatus } from '../components/QueryStatus'
 
 /** Teachers create classes here; students join them and see their assignments. */
 export function ClassesPage() {
   const { user } = useAuth()
   const { t } = useI18n()
   const isTeacher = user.role === 'TEACHER'
+  usePageTitle(t('nav.classes'))
   return (
     <main className="container">
       <div className="page-header">
@@ -89,6 +92,7 @@ function TeacherClasses() {
         inputProps={{ maxLength: 100, placeholder: 'SE-2301' }}
         onSend={(name) => api('/classes', { method: 'POST', json: { name } })}
       />
+      <QueryStatus query={classes} />
       {classes.data?.length === 0 && (
         <div className="empty-state">
           <h3>{t('classes.empty.title')}</h3>
@@ -131,6 +135,7 @@ function StudentClasses() {
         inputProps={{ maxLength: 6, inputMode: 'numeric', placeholder: '000000', autoComplete: 'off' }}
         onSend={(code) => api('/classes/join', { method: 'POST', json: { code } })}
       />
+      <QueryStatus query={classes} />
       <ul className="class-list">
         {classes.data?.map((c) => (
           <li key={c.id}>
@@ -159,8 +164,9 @@ const STATUS_TAG = { OPEN: 'tag-success', DONE: 'tag-success', MISSED: 'tag-draf
 function Assignments() {
   const { t, lang } = useI18n()
   // Under ['classes'], so joining or leaving a class refreshes the list.
-  const { data } = useQuery({ queryKey: ['classes', 'assignments'], queryFn: () => api('/assignments') })
-  if (!data) return null
+  const query = useQuery({ queryKey: ['classes', 'assignments'], queryFn: () => api('/assignments') })
+  const { data } = query
+  if (!data) return <QueryStatus query={query} />
   return (
     <section className="section">
       <div className="section-title">
