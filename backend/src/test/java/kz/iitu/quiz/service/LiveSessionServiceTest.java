@@ -267,7 +267,7 @@ class LiveSessionServiceTest {
         ArgumentCaptor<Object> sent = ArgumentCaptor.forClass(Object.class);
         verify(messenger).toUser(eq("s@quiz.kz"), eq("boosts"), sent.capture());
         assertThat(((kz.iitu.quiz.dto.live.BoostState) sent.getValue()).hiddenOptionIds())
-                .hasSize(1).doesNotContain(102L);
+                .hasSize(2).doesNotContain(102L);
     }
 
     @Test

@@ -3,9 +3,20 @@
 const CACHE = 'quiz-v1'
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.add('/')))
+  event.waitUntil(saveShell())
   self.skipWaiting()
 })
+
+// The page together with its scripts and styles: on the first visit they load before this worker starts,
+// and a page without them would open empty.
+async function saveShell() {
+  const cache = await caches.open(CACHE)
+  const response = await fetch('/', { cache: 'no-cache' })
+  if (!response.ok) throw new Error(`The app page answered ${response.status}`)
+  const html = await response.clone().text()
+  await cache.put('/', response)
+  await cache.addAll([...new Set(html.match(/\/(?:assets|icons)\/[^"'\s>]+/g) ?? [])])
+}
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(

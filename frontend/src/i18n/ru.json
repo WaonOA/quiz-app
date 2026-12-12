@@ -241,6 +241,7 @@
   "live.host.viewStats": "Открыть статистику",
   "live.host.waiting": "Ждём, пока подключатся студенты…",
   "live.js.answerReceived": "Ответ принят, ждём остальных…",
+  "live.js.answerSaved": "Ответ принят",
   "live.js.connected": "Подключено",
   "live.js.connecting": "Подключение…",
   "live.js.correctPoints": "Верно! +{0}",

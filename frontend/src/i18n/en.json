@@ -241,6 +241,7 @@
   "live.host.viewStats": "View statistics",
   "live.host.waiting": "Waiting for students to join…",
   "live.js.answerReceived": "Answer received, waiting for the others…",
+  "live.js.answerSaved": "Answer received",
   "live.js.connected": "Connected",
   "live.js.connecting": "Connecting…",
   "live.js.correctPoints": "Correct +{0}",

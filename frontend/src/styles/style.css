@@ -1155,7 +1155,7 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .bank-filters .input { flex: 1; min-width: 200px; }
 
 /* ---------- Live: own pace, joining without an account ---------- */
-.guest-join { display: grid; place-items: center; padding: 24px 16px; }
+.auth-shell .guest-join { display: grid; place-items: center; padding: 24px 16px; }
 .live-mode { margin: 12px 0 16px; }
 .pin-inline { margin-bottom: 12px; }
 .pace-list progress { flex: 1; min-width: 60px; max-width: 260px; height: 10px; accent-color: var(--primary); }
@@ -1176,6 +1176,7 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .live-mode { display: flex; }
 .boosters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .boosters .active { border-color: var(--primary); background: var(--primary-soft); opacity: 1; }
+.boosters + .select-hint, .boosters + form .select-hint { margin-top: 0; }
 .live-choice.removed { opacity: .25; text-decoration: line-through; }
 .streak { font-weight: 700; color: var(--primary); }
 
@@ -1190,3 +1191,6 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 
 /* ---------- Installed app ---------- */
 .offline-banner { padding: 10px 16px; text-align: center; background: var(--error-soft); color: var(--error); font-weight: 600; }
+
+/* A class with its own display must not bring a hidden element back. */
+[hidden] { display: none !important; }

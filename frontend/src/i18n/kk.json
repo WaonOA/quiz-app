@@ -241,6 +241,7 @@
   "live.host.viewStats": "Статистиканы ашу",
   "live.host.waiting": "Студенттердің қосылуын күтіп тұрмыз…",
   "live.js.answerReceived": "Жауап қабылданды, басқаларды күтеміз…",
+  "live.js.answerSaved": "Жауап қабылданды",
   "live.js.connected": "Қосылды",
   "live.js.connecting": "Қосылуда…",
   "live.js.correctPoints": "Дұрыс! +{0}",

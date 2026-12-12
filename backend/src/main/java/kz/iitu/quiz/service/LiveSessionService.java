@@ -395,7 +395,7 @@ public class LiveSessionService {
                 question != null && Objects.equals(p.getFiftyIndex(), index) ? hidden(question, p) : List.of());
     }
 
-    /** Half of the wrong options, the same ones every time for this player and question. */
+    /** Half of the options, all wrong, but at least one wrong stays; the same ones every time for this player. */
     private static List<Long> hidden(Question question, LiveParticipant p) {
         if (question.getType() != QuestionType.SINGLE_CHOICE && question.getType() != QuestionType.MULTIPLE_CHOICE) {
             return List.of();
@@ -403,7 +403,8 @@ public class LiveSessionService {
         List<Long> wrong = new ArrayList<>(question.getOptions().stream()
                 .filter(o -> !o.isCorrect()).map(AnswerOption::getId).toList());
         Collections.shuffle(wrong, new Random(p.getId() * 31 + question.getId()));
-        return List.copyOf(wrong.subList(0, wrong.size() / 2));
+        int count = Math.min(question.getOptions().size() / 2, wrong.size() - 1);
+        return List.copyOf(wrong.subList(0, Math.max(0, count)));
     }
 
     static int streakBonus(int streak) {

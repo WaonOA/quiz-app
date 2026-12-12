@@ -8,8 +8,15 @@ Two parts:
   PostgreSQL. Only a JSON API (`/api/v1`) and the Live WebSocket (`/ws`) — no HTML pages.
 - `frontend/` — Vite + React (JavaScript). The web client; a future mobile app can use the same API.
 
-Features: quizzes with three question types (single choice, multiple choice, true/false), optional images
-in questions, timed attempts, statistics, and a real-time **Live** mode.
+Features:
+- eight question types and lesson slides, with optional pictures and an explanation of the answer;
+- timed attempts, an attempt limit, shuffling, flashcards for revision;
+- classes with assignments that open and close at a set time;
+- a question bank and import of questions from a table;
+- statistics for a quiz and a report for every student;
+- a real-time **Live** mode: together or at one's own pace, with streaks and boosters, also for guests
+  without an account;
+- password reset by mail, sharing to Google Classroom, installing on a phone.
 
 ## Running it
 
@@ -79,6 +86,10 @@ The teacher also owns a **Live demo** quiz (5 questions of all types, one with a
 | `spring.servlet.multipart.max-request-size` | `30MB` | limit for the whole quiz form |
 | `server.tomcat.max-swallow-size` | `40MB` | lets the API answer oversized uploads with a JSON error instead of a dropped connection |
 | `JWT_SECRET` (env) | dev-only value | key for access tokens, at least 32 characters — **set it outside development** |
+| `PUBLIC_URL` (env, `app.public-url`) | `http://localhost:5173` | address of the site, used in the password reset letter |
+| `SPRING_MAIL_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD` (env) | not set | mail server for that letter |
+| `MAIL_FROM` (env) | empty | sender of the letter |
+| `MAIL_LOG_LINKS` (env) | `true` | without a mail server, write the reset link to the log — **set to `false` outside development**, the link opens the account |
 | `CORS_ALLOWED_ORIGINS` (env) | `http://localhost:5173` | browser origins allowed to call the API and open `/ws` |
 
 ## Question types
@@ -88,6 +99,12 @@ The teacher also owns a **Live demo** quiz (5 questions of all types, one with a
 | Single choice | 2–6 | exactly 1 |
 | Multiple choice | 2–6 | at least 1, scored all-or-nothing (the selection must match exactly) |
 | True / False | 2 fixed: True, False | exactly 1 |
+| Fill in the blank | accepted answers | the typed text equals one of them (case and extra spaces do not matter) |
+| Ordering | items in the right order | the whole order must match |
+| Matching | pairs | every pair must match |
+| Poll | options | not scored |
+| Open answer | – | not scored, the teacher reads it |
+| Slide | title and text | not a question: no timer, not scored |
 
 Images: PNG, JPEG, WEBP or GIF up to 5 MB. Files are stored under a random UUID name in `app.upload-dir`
 and served at `/uploads/**` without a token (an `<img>` can't send one; the names can't be guessed).
@@ -122,9 +139,24 @@ window, an incognito window and a second browser (tabs of one browser share the 
 5. The podium appears. Each student's game is saved as an attempt marked **Live** in *My Attempts*
    and counted in *Statistics*.
 
+In the lobby the teacher can switch on **At one's own pace** (players move on by themselves, the teacher sees
+everyone's progress; the score counts the whole quiz) and **Bonuses**: +50 points per correct answer in a row
+(up to +200), and "points ×2" and "50/50" once per game each.
+
+Students without an account open the link from the lobby (`/join?pin=…`), and enter a name. Such a guest can only
+play Live games.
+
 Reloading a page or losing the connection is fine: the client reconnects and asks the server for the
 current state. A student who joins mid-question plays from the next one. **End session** stops the game
 early (results so far are saved).
+
+## Installing on a phone and Google Classroom
+
+The production build is an installable web app: over HTTPS (or on localhost) the browser offers
+"Add to home screen". Without a connection the app opens and says so; quizzes always need the server.
+
+**Share to Google Classroom** on the quiz edit page opens Classroom's own share page with the link to the quiz.
+It needs no keys, but the site must be reachable from the internet. Class lists and grades are not synchronized.
 
 ## REST API
 
@@ -150,6 +182,16 @@ Everything the clients do goes through the JSON API under `/api/v1`.
 - **Profile:** `PUT /api/v1/me/name` changes the name; `POST /api/v1/me/password` with
   `currentPassword` and `newPassword` changes the password, signs out every other device (all refresh
   tokens are revoked) and returns a fresh token pair for the current one.
+- **Classes:** `/api/v1/classes` (create, list, details), `POST /api/v1/classes/join` with the class code,
+  `POST /api/v1/classes/{id}/assignments` with `quizId`, `opensAt`, `dueAt`. An assigned private quiz
+  opens for the class without its code.
+- **Question bank:** `GET /api/v1/questions?q=&own=` finds questions of one's own and public quizzes.
+- **Flashcards:** `GET /api/v1/quizzes/{id}/cards`, only when the author allowed them, because they show the answers.
+- **Student report:** `GET /api/v1/statistics/attempts/{id}` gives the author the answers of one attempt.
+- **Password reset:** `POST /api/v1/auth/forgot-password` always answers 204, so it does not tell who has an
+  account; `POST /api/v1/auth/reset-password` with the token from the letter works once within an hour and
+  signs the user out everywhere.
+- **Guests:** `POST /api/v1/auth/guest` with `pin`, `nickname`, `avatar`, `language` returns tokens for Live only.
 - **Live:** create / join with `/api/v1/live/...`, then STOMP over a plain WebSocket at `/ws` with
   `Authorization: Bearer <accessToken>` in the CONNECT frame.
   Both sides send STOMP heartbeats every 10 s, so a connection that died silently is noticed.

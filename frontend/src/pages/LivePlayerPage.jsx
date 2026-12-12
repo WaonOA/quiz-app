@@ -145,7 +145,7 @@ function PlayerGame({ info }) {
     : !p.eligible
       ? { text: t('live.js.nextIsYours'), className: 'result-badge', hint: t('live.js.joinedDuring') }
       : p.graded === false && p.answered
-        ? { text: t('live.js.answerReceived'), className: 'result-badge correct', hint: t('live.js.notGraded') }
+        ? { text: t('live.js.answerSaved'), className: 'result-badge correct', hint: t('live.js.notGraded') }
         : p.correct
           ? {
               text: t('live.js.correctPoints', p.points),
@@ -297,10 +297,12 @@ function PlayerGame({ info }) {
               <div className="stat-label">{t('live.player.place')}</div>
               <div className="stat-value">{p && p.place > 0 ? t('live.js.placeOf', p.place, p.participants) : '–'}</div>
             </div>
-            <div className="stat-block">
-              <div className="stat-label">{t('result.correctAnswer')}</div>
-              <div className="stat-value small-value">{correctText || '–'}</div>
-            </div>
+            {correctText && (
+              <div className="stat-block">
+                <div className="stat-label">{t('result.correctAnswer')}</div>
+                <div className="stat-value small-value">{correctText}</div>
+              </div>
+            )}
           </div>
           {s.selfPaced ? (
             <button type="button" className="btn btn-primary btn-block" onClick={advance}>
