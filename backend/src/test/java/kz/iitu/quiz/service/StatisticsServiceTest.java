@@ -1,5 +1,7 @@
 package kz.iitu.quiz.service;
 
+import kz.iitu.quiz.repository.QuestionRepository;
+import kz.iitu.quiz.dto.QuestionAnalysisDto.Difficulty;
 import kz.iitu.quiz.dto.LeaderboardRowDto;
 import kz.iitu.quiz.entity.Attempt;
 import kz.iitu.quiz.entity.Role;
@@ -25,13 +27,14 @@ class StatisticsServiceTest {
     @Mock QuizRepository quizRepository;
     @Mock AttemptRepository attemptRepository;
     @Mock AttemptAnswerRepository attemptAnswerRepository;
+    @Mock QuestionRepository questionRepository;
 
     private StatisticsService service;
 
     @BeforeEach
     void setUp() {
         service = new StatisticsService(quizRepository, attemptRepository, attemptAnswerRepository,
-                Clock.systemDefaultZone());
+                questionRepository, Clock.systemDefaultZone());
     }
 
     private static User student(long id, String name) {
@@ -47,6 +50,14 @@ class StatisticsServiceTest {
         a.setFinishedAt(LocalDateTime.now());
         a.setCompleted(true);
         return a;
+    }
+
+    @Test
+    void difficultyNeedsEnoughAnswers() {
+        assertThat(StatisticsService.difficulty(4, 0)).isEqualTo(Difficulty.UNKNOWN);
+        assertThat(StatisticsService.difficulty(5, 40)).isEqualTo(Difficulty.HARD);
+        assertThat(StatisticsService.difficulty(5, 41)).isEqualTo(Difficulty.NORMAL);
+        assertThat(StatisticsService.difficulty(5, 90)).isEqualTo(Difficulty.EASY);
     }
 
     @Test

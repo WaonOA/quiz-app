@@ -1,5 +1,6 @@
 package kz.iitu.quiz.api.stats;
 
+import kz.iitu.quiz.dto.QuestionAnalysisDto;
 import org.springframework.web.bind.annotation.PathVariable;
 import kz.iitu.quiz.service.AttemptService;
 import kz.iitu.quiz.dto.StudentReportDto;
@@ -37,6 +38,13 @@ public class StatisticsApiController {
     public List<StudentAttemptDto> attempts(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long quizId,
                                             @RequestParam(name = "period", defaultValue = "ALL") StatsPeriod period) {
         return statisticsService.attempts(me.getId(), quizId, period);
+    }
+
+    /** How hard every question turned out to be and which wrong answer is the most common. */
+    @GetMapping("/api/v1/statistics/quizzes/{quizId}/questions")
+    public List<QuestionAnalysisDto> questions(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long quizId,
+                                               @RequestParam(name = "period", defaultValue = "ALL") StatsPeriod period) {
+        return statisticsService.questions(me.getId(), quizId, period);
     }
 
     /** One completed attempt with every answer, for the author of the quiz. */

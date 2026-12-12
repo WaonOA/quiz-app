@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { BarChart } from '../components/BarChart'
 import { PeriodSelect, toPeriod } from '../components/PeriodSelect'
+import { QuestionAnalysis } from '../components/QuestionAnalysis'
 import { StudentAttempts } from '../components/StudentAttempts'
 import { useI18n } from '../i18n/I18nProvider'
 import { downloadCsv } from '../utils/csv'
@@ -105,50 +106,11 @@ export function StatisticsPage() {
             </div>
           </div>
 
-          <section className="stats-chart">
-            <h2>{t('stats.distribution')}</h2>
-            <p className="muted small">{t('stats.distribution.hint')}</p>
-            <BarChart values={stats.distribution} labels={BUCKET_LABELS} label={t('stats.distribution')} />
-          </section>
-
           <div className="stats-columns">
             <section>
-              <h2>{t('stats.hardest')}</h2>
-              {stats.hardestQuestions.length === 0 ? (
-                <div className="empty-state">
-                  <p>{t('stats.hardest.empty')}</p>
-                </div>
-              ) : (
-                <div className="table-wrap">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th scope="col">{t('stats.col.question')}</th>
-                        <th scope="col">{t('stats.col.type')}</th>
-                        <th scope="col">{t('stats.col.correct')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {stats.hardestQuestions.map((h) => (
-                        <tr key={h.questionId}>
-                          <td>{h.text}</td>
-                          <td>
-                            <span className="tag tag-muted">{t(`enum.questionType.${h.type}`)}</span>
-                          </td>
-                          <td>
-                            <div className="pct-bar">
-                              <div className="track">
-                                <div className="fill" style={{ width: `${h.correctPercent}%` }} />
-                              </div>
-                              <strong>{h.correctPercent}%</strong>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <h2>{t('stats.distribution')}</h2>
+              <p className="muted small">{t('stats.distribution.hint')}</p>
+              <BarChart values={stats.distribution} labels={BUCKET_LABELS} label={t('stats.distribution')} />
             </section>
             <section>
               <h2>{t('stats.leaderboard')}</h2>
@@ -190,6 +152,7 @@ export function StatisticsPage() {
               )}
             </section>
           </div>
+          <QuestionAnalysis quizId={stats.selectedQuizId} period={period} />
           <StudentAttempts quizId={stats.selectedQuizId} period={period} />
         </>
       )}

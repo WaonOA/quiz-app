@@ -1,5 +1,7 @@
 package kz.iitu.quiz.service;
 
+import kz.iitu.quiz.repository.QuestionRepository;
+import kz.iitu.quiz.entity.Question;
 import kz.iitu.quiz.entity.Quiz;
 import kz.iitu.quiz.dto.*;
 import kz.iitu.quiz.entity.Attempt;
@@ -25,6 +27,11 @@ public class StatisticsService {
 
     static final int HARDEST_LIMIT = 5;
 
+    /** With fewer answers a question is not called easy or hard. */
+    static final int MIN_ANSWERS = 5;
+    static final int EASY_FROM = 90;
+    static final int HARD_TO = 40;
+
     /** Best score first; on equal score the faster attempt wins; then the earlier one. */
     static final Comparator<Attempt> BEST_FIRST = Comparator
             .comparing((Attempt a) -> a.getScorePercent() == null ? 0 : a.getScorePercent(), Comparator.reverseOrder())
@@ -34,6 +41,7 @@ public class StatisticsService {
     private final QuizRepository quizRepository;
     private final AttemptRepository attemptRepository;
     private final AttemptAnswerRepository attemptAnswerRepository;
+    private final QuestionRepository questionRepository;
     private final Clock clock;
 
     public StatisticsDto getStatistics(Long teacherId, Long quizId, StatsPeriod period) {
@@ -67,15 +75,88 @@ public class StatisticsService {
 
     /** Every attempt at the teacher's quiz, newest first. */
     public List<StudentAttemptDto> attempts(Long teacherId, Long quizId, StatsPeriod period) {
-        Quiz quiz = quizRepository.findById(quizId).orElseThrow(() -> new NotFoundException("error.quiz.notFound"));
-        if (!quiz.getAuthor().getId().equals(teacherId)) {
-            throw new AccessDeniedException("error.stats.notAuthor");
-        }
+        requireAuthor(teacherId, quizId);
         return attemptRepository.findForQuiz(quizId, period.from(LocalDateTime.now(clock))).stream()
                 .map(a -> new StudentAttemptDto(a.getId(), a.getStudent().getId(), a.getStudent().getFullName(),
                         a.getStartedAt(), a.isCompleted(), a.getScorePercent() == null ? 0 : a.getScorePercent(),
                         a.getCorrectCount(), a.getIncorrectCount(), a.getTimeSpentSeconds(), a.isLive()))
                 .toList();
+    }
+
+    private void requireAuthor(Long teacherId, Long quizId) {
+        Quiz quiz = quizRepository.findById(quizId).orElseThrow(() -> new NotFoundException("error.quiz.notFound"));
+        if (!quiz.getAuthor().getId().equals(teacherId)) {
+            throw new AccessDeniedException("error.stats.notAuthor");
+        }
+    }
+
+    /** Every graded question that was answered, hardest first. */
+    public List<QuestionAnalysisDto> questions(Long teacherId, Long quizId, StatsPeriod period) {
+        requireAuthor(teacherId, quizId);
+        LocalDateTime from = period.from(LocalDateTime.now(clock));
+        Map<Long, Question> questions = questionRepository.findWithOptionsByQuizId(quizId).stream()
+                .collect(Collectors.toMap(Question::getId, q -> q));
+        Map<Long, Long> picked = counts(attemptAnswerRepository.optionCounts(quizId, from));
+        Map<Long, Long> skipped = counts(attemptAnswerRepository.skippedCounts(quizId, from));
+        Map<Long, List<Object[]>> wrongTexts = attemptAnswerRepository.wrongTexts(quizId, from).stream()
+                .collect(Collectors.groupingBy(r -> (Long) r[0]));
+
+        return attemptAnswerRepository.questionCorrectness(quizId, from).stream().map(r -> {
+            Question q = questions.get((Long) r[0]);
+            long total = ((Number) r[4]).longValue();
+            int percent = (int) Math.round(((Number) r[3]).longValue() * 100.0 / total);
+            List<QuestionAnalysisDto.Option> options = !q.getType().isChoice() ? List.of()
+                    : q.getOptions().stream().map(o -> new QuestionAnalysisDto.Option(o.getId(), o.getLetter(),
+                    o.getText(), o.isCorrect(), picked.getOrDefault(o.getId(), 0L))).toList();
+            return new QuestionAnalysisDto(q.getId(), q.getType(), q.getText(), total, percent,
+                    skipped.getOrDefault(q.getId(), 0L), difficulty(total, percent), options,
+                    q.getType().isChoice() ? topWrongOption(options)
+                            : topWrongText(q, wrongTexts.getOrDefault(q.getId(), List.of())));
+        }).toList();
+    }
+
+    static QuestionAnalysisDto.Difficulty difficulty(long answers, int correctPercent) {
+        if (answers < MIN_ANSWERS) {
+            return QuestionAnalysisDto.Difficulty.UNKNOWN;
+        }
+        return correctPercent >= EASY_FROM ? QuestionAnalysisDto.Difficulty.EASY
+                : correctPercent <= HARD_TO ? QuestionAnalysisDto.Difficulty.HARD
+                : QuestionAnalysisDto.Difficulty.NORMAL;
+    }
+
+    /** On equal counts the first option wins. */
+    private static QuestionAnalysisDto.WrongAnswer topWrongOption(List<QuestionAnalysisDto.Option> options) {
+        QuestionAnalysisDto.Option top = null;
+        for (QuestionAnalysisDto.Option o : options) {
+            if (!o.correct() && o.count() > 0 && (top == null || o.count() > top.count())) {
+                top = o;
+            }
+        }
+        return top == null ? null : new QuestionAnalysisDto.WrongAnswer(
+                new OptionView(top.id(), top.letter(), top.text()), List.of(), top.count());
+    }
+
+    /** "Rome" and "rome" are one answer, shown the way it was typed first in the alphabet. */
+    private static QuestionAnalysisDto.WrongAnswer topWrongText(Question question, List<Object[]> rows) {
+        Map<String, Long> counts = new TreeMap<>();
+        Map<String, String> shown = new HashMap<>();
+        rows.stream().sorted(Comparator.comparing(r -> (String) r[1])).forEach(r -> {
+            String key = AnswerChecker.normalize((String) r[1]);
+            counts.merge(key, ((Number) r[2]).longValue(), Long::sum);
+            shown.putIfAbsent(key, (String) r[1]);
+        });
+        String top = null;
+        for (Map.Entry<String, Long> e : counts.entrySet()) {
+            if (top == null || e.getValue() > counts.get(top)) {
+                top = e.getKey();
+            }
+        }
+        return top == null ? null : new QuestionAnalysisDto.WrongAnswer(null,
+                QuestionPresenter.given(question, shown.get(top)), counts.get(top));
+    }
+
+    private static Map<Long, Long> counts(List<Object[]> rows) {
+        return rows.stream().collect(Collectors.toMap(r -> (Long) r[0], r -> ((Number) r[1]).longValue()));
     }
 
     private List<Long> distribution(Long quizId, LocalDateTime from) {

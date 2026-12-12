@@ -110,6 +110,42 @@ class QuestionTypesApiTest {
     }
 
     @Test
+    void theAnalysisFindsTheMostCommonWrongAnswers() throws Exception {
+        String teacher = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        int quizId = JsonPath.read(save(teacher, quiz(teacher,
+                "{'type':'SINGLE_CHOICE','text':'2 + 2','timeLimitSeconds':30,'correctIndex':1,"
+                        + "'options':[{'text':'3'},{'text':'4'},{'text':'5'}]}",
+                question("FILL_BLANK", "Capital of France", "{'text':'Paris'}"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        int[] picks = {2, 2, 0, 1, 2};
+        String[] typed = {"Rome", "rome", "Oslo", "Paris", null};
+        for (int i = 0; i < picks.length; i++) {
+            String student = ApiTestSupport.registerBearer(mvc, "STUDENT");
+            String choice = take(student, quizId);
+            answer(student, quizId, choice, "'optionIds':["
+                    + JsonPath.read(choice, "$.question.options[" + picks[i] + "].id") + "]");
+            answer(student, quizId, take(student, quizId),
+                    typed[i] == null ? "'optionIds':[]" : "'texts':['" + typed[i] + "']");
+        }
+        String path = "/api/v1/statistics/quizzes/" + quizId + "/questions";
+        mvc.perform(get(path).header("Authorization", teacher)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].answers").value(5))
+                .andExpect(jsonPath("$[0].correctPercent").value(20))
+                .andExpect(jsonPath("$[0].difficulty").value("HARD"))
+                .andExpect(jsonPath("$[0].options[2].count").value(3))
+                .andExpect(jsonPath("$[0].topWrong.option.text").value("5"))
+                .andExpect(jsonPath("$[0].topWrong.count").value(3))
+                .andExpect(jsonPath("$[1].skipped").value(1))
+                .andExpect(jsonPath("$[1].topWrong.texts[0]").value("Rome"))
+                .andExpect(jsonPath("$[1].topWrong.count").value(2));
+        mvc.perform(get(path).header("Authorization", ApiTestSupport.registerBearer(mvc, "TEACHER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).header("Authorization", ApiTestSupport.registerBearer(mvc, "STUDENT")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void eachTypeHasItsOwnRules() throws Exception {
         String teacher = ApiTestSupport.registerBearer(mvc, "TEACHER");
         save(teacher, quiz(teacher, question("FILL_BLANK", "No answers", ""))).andExpect(status().isBadRequest())

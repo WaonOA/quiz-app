@@ -43,4 +43,38 @@ public interface AttemptAnswerRepository extends JpaRepository<AttemptAnswer, Lo
             order by sum(case when aa.correct = true then 1 else 0 end) * 1.0 / count(aa) asc, q.id asc
             """)
     List<Object[]> questionCorrectness(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
+
+    /** Rows: [optionId, how often it was picked]. */
+    @Query("""
+            select o.id, count(aa)
+            from AttemptAnswer aa
+            join aa.selectedOptions o
+            join aa.attempt a
+            where a.quiz.id = :quizId and a.completed = true and a.startedAt >= :from
+            group by o.id
+            """)
+    List<Object[]> optionCounts(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
+
+    /** Rows: [questionId, wrong text answer, how often it was given]. */
+    @Query("""
+            select aa.question.id, aa.textAnswer, count(aa)
+            from AttemptAnswer aa
+            join aa.attempt a
+            where a.quiz.id = :quizId and a.completed = true and a.startedAt >= :from
+              and aa.correct = false and aa.textAnswer is not null
+              and aa.question.type <> kz.iitu.quiz.entity.QuestionType.OPEN
+            group by aa.question.id, aa.textAnswer
+            """)
+    List<Object[]> wrongTexts(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
+
+    /** Rows: [questionId, how many gave no answer]. */
+    @Query("""
+            select aa.question.id, count(aa)
+            from AttemptAnswer aa
+            join aa.attempt a
+            where a.quiz.id = :quizId and a.completed = true and a.startedAt >= :from
+              and aa.textAnswer is null and aa.selectedOptions is empty
+            group by aa.question.id
+            """)
+    List<Object[]> skippedCounts(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
 }

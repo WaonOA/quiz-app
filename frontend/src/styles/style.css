@@ -1200,3 +1200,16 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .lobby-join > div { min-width: 0; overflow-wrap: anywhere; }
 .lobby-qr { max-width: 240px; display: grid; gap: 8px; }
 .qr-code { display: block; width: 100%; border-radius: var(--radius); }
+
+/* ---------- Question analysis ---------- */
+.question-analysis { margin: 32px 0; }
+.analysis-list, .analysis-options { list-style: none; margin: 0; padding: 0; }
+.analysis-list > li { padding: 16px 0; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+.analysis-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.analysis-head strong { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.analysis-head .tag { flex: none; }
+.analysis-wrong { margin: 0; overflow-wrap: anywhere; }
+.analysis-list summary { cursor: pointer; color: var(--primary); }
+.analysis-options li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; max-width: 560px; }
+.tag-hard { background: var(--error-soft); border-color: transparent; color: var(--error); }
+.tag-easy { background: #FEF3C7; border-color: transparent; color: #92400E; }

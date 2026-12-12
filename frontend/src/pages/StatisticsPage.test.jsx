@@ -7,7 +7,10 @@ import { renderApp, signIn, teacher } from '../test/renderApp'
 
 beforeEach(() => {
   signIn(teacher)
-  server.use(http.get('/api/v1/statistics/quizzes/:id/attempts', () => HttpResponse.json([])))
+  server.use(
+    http.get('/api/v1/statistics/quizzes/:id/attempts', () => HttpResponse.json([])),
+    http.get('/api/v1/statistics/quizzes/:id/questions', () => HttpResponse.json([])),
+  )
 })
 
 const stats = (over = {}) => ({
@@ -35,7 +38,6 @@ test('statistics show the numbers, five bars with range labels and the leaderboa
   const chart = screen.getByRole('img', { name: 'Score distribution' })
   expect(chart.querySelectorAll('.bar')).toHaveLength(5)
   for (const label of ['0–20', '21–40', '41–60', '61–80', '81–100']) expect(screen.getByText(label)).toBeInTheDocument()
-  expect(screen.getByText('Hard one')).toBeInTheDocument()
   const row = screen.getByText('Dana').closest('tr')
   expect(within(row).getByText('100%')).toBeInTheDocument()
   expect(within(row).getByText('1:01')).toBeInTheDocument()
@@ -134,4 +136,44 @@ test('the teacher opens the answers of one student from the list of attempts', a
   expect(screen.getByText('A. 5')).toBeInTheDocument()
   expect(screen.getByText('B. 4')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Retry quiz' })).not.toBeInTheDocument()
+})
+
+test('the analysis names hard questions and the most common wrong answer', async () => {
+  const option = (id, letter, text, correct, count) => ({ id, letter, text, correct, count })
+  server.use(
+    http.get('/api/v1/statistics', () => HttpResponse.json(stats())),
+    http.get('/api/v1/statistics/quizzes/4/questions', () =>
+      HttpResponse.json([
+        {
+          questionId: 1,
+          type: 'SINGLE_CHOICE',
+          text: '2 + 2 × 2',
+          answers: 10,
+          correctPercent: 30,
+          skipped: 1,
+          difficulty: 'HARD',
+          options: [option(1, 'A', '8', false, 6), option(2, 'B', '6', true, 3)],
+          topWrong: { option: { id: 1, letter: 'A', text: '8' }, texts: [], count: 6 },
+        },
+        {
+          questionId: 2,
+          type: 'FILL_BLANK',
+          text: 'Capital of France',
+          answers: 10,
+          correctPercent: 95,
+          skipped: 0,
+          difficulty: 'EASY',
+          options: [],
+          topWrong: { option: null, texts: ['Rome'], count: 1 },
+        },
+      ]),
+    ),
+  )
+  renderApp('/statistics')
+  const hard = (await screen.findByText('2 + 2 × 2')).closest('li')
+  expect(within(hard).getByText('Too hard')).toBeInTheDocument()
+  expect(hard.querySelector('.analysis-wrong')).toHaveTextContent('A. 8 (6 · 60%)')
+  const easy = screen.getByText('Capital of France').closest('li')
+  expect(within(easy).getByText('Too easy')).toBeInTheDocument()
+  expect(easy.querySelector('.analysis-wrong')).toHaveTextContent('Rome (1 · 10%)')
 })

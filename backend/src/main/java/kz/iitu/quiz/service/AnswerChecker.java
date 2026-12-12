@@ -93,7 +93,7 @@ public final class AnswerChecker {
         return text == null ? "" : text.strip().replaceAll("\\s+", " ");
     }
 
-    private static String normalize(String text) {
+    static String normalize(String text) {
         return clean(text).toLowerCase(Locale.ROOT).replace('ё', 'е');
     }
 
