@@ -1,5 +1,6 @@
 package kz.iitu.quiz.api.auth;
 
+import kz.iitu.quiz.service.LiveSessionService;
 import jakarta.validation.Valid;
 import kz.iitu.quiz.security.RefreshTokenService;
 import kz.iitu.quiz.service.UserService;
@@ -15,11 +16,21 @@ public class AuthApiController {
     private final UserService userService;
     private final RefreshTokenService refreshTokenService;
     private final AuthTokens authTokens;
+    private final LiveSessionService liveSessionService;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
         return authTokens.issue(userService.register(request, request.getLanguage()), null);
+    }
+
+    /** A temporary student account for one Live game; only given out for the PIN of a running game. */
+    @PostMapping("/guest")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse guest(@Valid @RequestBody GuestRequest request) {
+        Long sessionId = liveSessionService.findActiveSessionIdByPin(request.pin());
+        liveSessionService.requireFreeNickname(sessionId, request.nickname());
+        return authTokens.issue(userService.registerGuest(request.nickname(), request.language()), null);
     }
 
     @PostMapping("/login")

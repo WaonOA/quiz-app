@@ -4,6 +4,7 @@ import { AuthPage } from '../pages/AuthPage'
 import { ClassesPage } from '../pages/ClassesPage'
 import { ClassPage } from '../pages/ClassPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { GuestJoinPage } from '../pages/GuestJoinPage'
 import { LiveHostPage } from '../pages/LiveHostPage'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { MyAttemptsPage } from '../pages/MyAttemptsPage'
@@ -24,6 +25,7 @@ export const routes = [
       { path: 'register', element: <AuthPage mode="register" /> },
     ],
   },
+  { path: 'join', element: <GuestJoinPage /> },
   {
     element: <Layout />,
     children: [

@@ -68,3 +68,13 @@ describe('hostReducer', () => {
     expect(s.finished?.leaderboard).toHaveLength(1)
   })
 })
+
+test('a self-paced game shows the progress, also after a reload, until it is finished', () => {
+  const pace = { total: 3, finished: 0, entries: [] }
+  let s = hostReducer(initialHost, { type: 'pace', pace })
+  expect(s).toMatchObject({ screen: 'PACE', pace })
+  s = hostReducer(initialHost, { type: 'state', state: state({ role: 'HOST', status: 'PACE', pace }) })
+  expect(s).toMatchObject({ screen: 'PACE', pace })
+  s = hostReducer(s, { type: 'finished', finished: { leaderboard: [] } })
+  expect(hostReducer(s, { type: 'pace', pace }).screen).toBe('FINISHED')
+})

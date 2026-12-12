@@ -44,6 +44,8 @@ function PlayerGame({ info }) {
       [topic('question')]: (question) => dispatch({ type: 'question', question }),
       [topic('reveal')]: (reveal) => dispatch({ type: 'reveal', reveal }),
       [topic('finished')]: (finished) => dispatch({ type: 'finished', finished }),
+      '/user/queue/live/question': (question) => dispatch({ type: 'ownQuestion', question }),
+      '/user/queue/live/reveal': (reveal) => dispatch({ type: 'reveal', reveal }),
       '/user/queue/live/state': (state) => dispatch({ type: 'state', state }),
       '/user/queue/live/answer-ack': (ack) => dispatch({ type: 'ack', ack }),
       '/user/queue/live/result': (personal) => dispatch({ type: 'personal', personal }),
@@ -58,9 +60,15 @@ function PlayerGame({ info }) {
     (sendNow) => sendNow(`/app/live/${id}/join`),
   )
 
-  const { left, total } = useLiveCountdown(s.screen === 'QUESTION' ? s.question : null, () =>
-    dispatch({ type: 'timeUp' }),
-  )
+  const { left, total } = useLiveCountdown(s.screen === 'QUESTION' ? s.question : null, () => {
+    // At one's own pace nobody else closes the question.
+    if (stateRef.current.selfPaced && !stateRef.current.answered) send(`/app/live/${id}/advance`)
+    dispatch({ type: 'timeUp' })
+  })
+
+  function advance() {
+    if (!send(`/app/live/${id}/advance`)) toast.show(t('live.js.notConnected'), true)
+  }
 
   function sendAnswer(answer) {
     const current = stateRef.current
@@ -241,9 +249,32 @@ function PlayerGame({ info }) {
               <div className="stat-value small-value">{correctText || '–'}</div>
             </div>
           </div>
-          <p className="muted">
-            <span className="spinner" aria-hidden="true" /> <span>{t('live.player.waitingNext')}</span>
-          </p>
+          {s.selfPaced ? (
+            <button type="button" className="btn btn-primary btn-block" onClick={advance}>
+              {t(s.reveal?.last ? 'live.js.finish' : 'live.js.nextQuestion')}
+            </button>
+          ) : (
+            <p className="muted">
+              <span className="spinner" aria-hidden="true" /> <span>{t('live.player.waitingNext')}</span>
+            </p>
+          )}
+        </section>
+      )}
+
+      {s.screen === 'DONE' && (
+        <section className="live-screen center">
+          <div className="pin-panel">
+            <h1>{t('live.player.done')}</h1>
+            {s.personalFinal && (
+              <p className="big-hint">
+                {tp('plural.points', s.personalFinal.score)} ·{' '}
+                {t('live.js.placeOf', s.personalFinal.place, s.personalFinal.participants)}
+              </p>
+            )}
+            <p className="muted">
+              <span className="spinner" aria-hidden="true" /> <span>{t('live.player.waitingOthers')}</span>
+            </p>
+          </div>
         </section>
       )}
 
@@ -259,9 +290,20 @@ function PlayerGame({ info }) {
             </>
           )}
           <Podium entries={s.finished?.leaderboard ?? []} />
-          <Link className="btn btn-primary" to="/dashboard">
-            {t('common.backToDashboard')}
-          </Link>
+          {user?.guest ? (
+            <div className="live-actions live-actions-center">
+              <Link className="btn btn-secondary" to="/join">
+                {t('guest.another')}
+              </Link>
+              <Link className="btn btn-primary" to="/register">
+                {t('auth.register')}
+              </Link>
+            </div>
+          ) : (
+            <Link className="btn btn-primary" to="/dashboard">
+              {t('common.backToDashboard')}
+            </Link>
+          )}
         </section>
       )}
       {toast.node}

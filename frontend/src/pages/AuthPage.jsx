@@ -44,6 +44,9 @@ export function AuthPage({ mode }) {
             <h2 className="auth-title">{t(mode === 'login' ? 'auth.login.title' : 'auth.register.title')}</h2>
             <p className="muted auth-hint">{t('auth.emailHint')}</p>
             {mode === 'login' ? <LoginForm /> : <RegisterForm />}
+            <p className="small auth-switch">
+              <Link to="/join">{t('guest.link')}</Link>
+            </p>
           </div>
         </main>
       </div>

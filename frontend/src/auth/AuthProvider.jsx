@@ -67,6 +67,14 @@ export function AuthProvider({ children }) {
     [lang, signedIn],
   )
 
+  /** A temporary account for one Live game. */
+  const joinAsGuest = useCallback(
+    async (pin, nickname) => {
+      signedIn(await api('/auth/guest', { method: 'POST', json: { pin, nickname, language: lang } }))
+    },
+    [lang, signedIn],
+  )
+
   const logout = useCallback(async () => {
     const token = getRefresh()
     try {
@@ -98,8 +106,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, ready, login, register, logout, updateLanguage, changeName, changePassword }),
-    [user, ready, login, register, logout, updateLanguage, changeName, changePassword],
+    () => ({ user, ready, login, register, joinAsGuest, logout, updateLanguage, changeName, changePassword }),
+    [user, ready, login, register, joinAsGuest, logout, updateLanguage, changeName, changePassword],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

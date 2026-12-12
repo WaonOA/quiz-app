@@ -21,6 +21,7 @@ public class AppUserDetails implements UserDetails {
     private final String email;
     private final String passwordHash;
     private final Role role;
+    private final boolean guest;
     /** Saved interface language; updated in place when the user switches language during the session. */
     private volatile String preferredLanguage;
 
@@ -30,6 +31,7 @@ public class AppUserDetails implements UserDetails {
         this.email = user.getEmail();
         this.passwordHash = user.getPasswordHash();
         this.role = user.getRole();
+        this.guest = user.isGuest();
         this.preferredLanguage = user.getPreferredLanguage();
     }
 
@@ -51,6 +53,10 @@ public class AppUserDetails implements UserDetails {
 
     public void setPreferredLanguage(String preferredLanguage) {
         this.preferredLanguage = preferredLanguage;
+    }
+
+    public boolean isGuest() {
+        return guest;
     }
 
     public boolean isTeacher() {

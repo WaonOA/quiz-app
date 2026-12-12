@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useReducer } from 'react'
+import { useReducer, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { useI18n } from '../i18n/I18nProvider'
@@ -31,6 +31,7 @@ function HostGame({ info }) {
       [topic('lobby')]: (lobby) => dispatch({ type: 'lobby', lobby }),
       [topic('question')]: (question) => dispatch({ type: 'question', question }),
       [topic('progress')]: (progress) => dispatch({ type: 'progress', progress }),
+      [topic('pace')]: (pace) => dispatch({ type: 'pace', pace }),
       [topic('reveal')]: (reveal) => dispatch({ type: 'reveal', reveal }),
       [topic('finished')]: (finished) => dispatch({ type: 'finished', finished }),
       '/user/queue/live/state': (state) => dispatch({ type: 'state', state }),
@@ -42,8 +43,8 @@ function HostGame({ info }) {
     (sendNow) => sendNow(`/app/live/${id}/sync`),
   )
 
-  function command(name) {
-    if (send(`/app/live/${id}/${name}`)) dispatch({ type: 'busy' })
+  function command(name, body) {
+    if (send(`/app/live/${id}/${name}`, body)) dispatch({ type: 'busy' })
     else toast.show(t('live.js.notConnected'), true)
   }
 
@@ -51,6 +52,8 @@ function HostGame({ info }) {
     if (window.confirm(t('live.js.endConfirm'))) command('end')
   }
 
+  const [selfPaced, setSelfPaced] = useState(false)
+  const joinLink = `${window.location.origin}/join?pin=${info.pin}`
   const { left, total } = useLiveCountdown(s.screen === 'QUESTION' ? s.question : null)
   const q = s.question
   const endButton = (
@@ -77,6 +80,9 @@ function HostGame({ info }) {
             <div className="pin">{info.pin}</div>
             {/* The hint is our own translation with <strong> markup. */}
             <div className="muted" dangerouslySetInnerHTML={{ __html: t('live.host.pinHint') }} />
+            <div className="muted small">
+              {t('live.host.link')} <a href={joinLink}>{joinLink}</a>
+            </div>
           </div>
           <div className="lobby-head">
             <h2>
@@ -88,12 +94,19 @@ function HostGame({ info }) {
                 type="button"
                 className="btn btn-primary"
                 disabled={s.lobby.count === 0 || s.busy}
-                onClick={() => command('start')}
+                onClick={() => command('start', { selfPaced })}
               >
                 {t('live.host.start')}
               </button>
             </div>
           </div>
+          <label className="toggle live-mode">
+            <input type="checkbox" checked={selfPaced} onChange={(e) => setSelfPaced(e.target.checked)} />
+            <span className="toggle-track" />
+            <span>
+              {t('live.host.selfPaced')} <span className="muted small">{t('live.host.selfPaced.hint')}</span>
+            </span>
+          </label>
           <ul className="player-list" aria-live="polite">
             {s.lobby.participants.map((p) => (
               <li key={p.id} className="player-chip enter">
@@ -142,6 +155,43 @@ function HostGame({ info }) {
             {endButton}
             <button type="button" className="btn btn-primary" disabled={s.busy} onClick={() => command('reveal')}>
               {t('live.host.revealNow')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {s.screen === 'PACE' && s.pace && (
+        <section className="live-screen">
+          <div className="lobby-head">
+            <h2>{t('live.host.pace')}</h2>
+            <span className="muted" aria-live="polite">
+              {t('live.host.paceDone', s.pace.finished, s.pace.entries.length)}
+            </span>
+          </div>
+          <div className="pin-inline muted">
+            {t('live.host.pin')} <strong>{info.pin}</strong>
+          </div>
+          <ol className="leaderboard pace-list">
+            {s.pace.entries.map((p) => (
+              <li key={p.participantId} className="board-row">
+                <span className={`place${p.place <= 3 ? ' top' : ''}`}>{p.place}</span>
+                <span className="board-name">{p.nickname}</span>
+                <progress max={s.pace.total} value={p.passed} aria-label={p.nickname} />
+                <span className="muted small">
+                  {p.passed}/{s.pace.total}
+                </span>
+                <span className="board-score">{p.score}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="live-actions live-actions-center">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={s.busy}
+              onClick={() => (s.pace.finished === s.pace.entries.length ? command('end') : end())}
+            >
+              {t('live.host.end')}
             </button>
           </div>
         </section>

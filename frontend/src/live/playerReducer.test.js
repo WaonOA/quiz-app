@@ -93,3 +93,18 @@ describe('playerReducer', () => {
     expect(s.personalFinal?.place).toBe(2)
   })
 })
+
+test('at own pace the player gets questions personally and keeps the mode after a reload', () => {
+  let s = playerReducer(initialPlayer, { type: 'ownQuestion', question: question() })
+  expect(s).toMatchObject({ screen: 'QUESTION', selfPaced: true, answered: false })
+  s = playerReducer(initialPlayer, {
+    type: 'state',
+    state: state({ status: 'QUESTION', question: question(), selfPaced: true }),
+  })
+  expect(s).toMatchObject({ screen: 'QUESTION', selfPaced: true })
+  s = playerReducer(s, {
+    type: 'state',
+    state: state({ status: 'DONE', selfPaced: true, personalFinal: { place: 1, score: 900, participants: 2 } }),
+  })
+  expect(s).toMatchObject({ screen: 'DONE', personalFinal: { score: 900 } })
+})

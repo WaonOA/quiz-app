@@ -1,5 +1,6 @@
 package kz.iitu.quiz.controller;
 
+import kz.iitu.quiz.dto.live.StartRequest;
 import kz.iitu.quiz.config.AppUserDetails;
 import kz.iitu.quiz.dto.live.AnswerRequest;
 import kz.iitu.quiz.dto.live.LiveError;
@@ -35,8 +36,9 @@ public class LiveSocketController {
     }
 
     @MessageMapping("/live/{id}/start")
-    public void start(@DestinationVariable Long id, Principal principal) {
-        live.startGame(id, user(principal).getId());
+    public void start(@DestinationVariable Long id, @Payload(required = false) StartRequest request,
+                      Principal principal) {
+        live.startGame(id, user(principal).getId(), request != null && Boolean.TRUE.equals(request.selfPaced()));
     }
 
     @MessageMapping("/live/{id}/next")
@@ -62,6 +64,11 @@ public class LiveSocketController {
     @MessageMapping("/live/{id}/answer")
     public void answer(@DestinationVariable Long id, @Payload AnswerRequest request, Principal principal) {
         live.answer(id, user(principal), request.questionId(), request.optionIds(), request.texts());
+    }
+
+    @MessageMapping("/live/{id}/advance")
+    public void advance(@DestinationVariable Long id, Principal principal) {
+        live.advance(id, user(principal));
     }
 
     @MessageMapping("/live/{id}/sync")

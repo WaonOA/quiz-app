@@ -176,6 +176,69 @@ class LiveSessionServiceTest {
         verify(messenger).toUser(eq("s@quiz.kz"), eq("result"), any());
     }
 
+    // ---------------------------------------------------------------- self-paced game
+
+    @Test
+    void atOwnPaceAnAnswerIsRevealedOnlyToItsAuthorAndLeadsToTheNextQuestion() {
+        Question second = new Question(QuestionType.OPEN, "Why?", 20, 1);
+        second.setId(200L);
+        when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(question, second));
+        session.setStatus(LiveStatus.LOBBY);
+        service.startGame(7L, 1L, true);
+        verify(messenger).toUser(eq("s@quiz.kz"), eq("question"), any());
+
+        service.advance(7L, student); // the question is still open: ignored
+        assertThat(participant.getCurrentIndex()).isZero();
+
+        service.answer(7L, student, 100L, List.of(102L), null);
+        assertThat(participant.getScore()).isEqualTo(1000);
+        verify(messenger).toUser(eq("s@quiz.kz"), eq("reveal"), any());
+        verify(messenger).toUser(eq("s@quiz.kz"), eq("result"), any());
+        verify(messenger, never()).broadcast(eq(7L), eq("reveal"), any());
+        assertThatThrownBy(() -> service.answer(7L, student, 100L, List.of(102L), null))
+                .isInstanceOf(LiveException.class).hasMessage("live.error.answersClosed");
+
+        service.advance(7L, student);
+        assertThat(participant.getCurrentIndex()).isEqualTo(1);
+        assertThat(session.getStatus()).isEqualTo(LiveStatus.QUESTION);
+    }
+
+    @Test
+    void atOwnPaceAnOverdueQuestionIsClosedWithoutPoints() {
+        session.setSelfPaced(true);
+        participant.setCurrentIndex(0);
+        participant.setQuestionStartedAt(NOW.minusSeconds(20));
+
+        service.advance(7L, student);
+        assertThat(participant.isQuestionClosed()).isTrue();
+        assertThat(participant.getScore()).isZero();
+
+        service.advance(7L, student); // the only question: the player is done
+        assertThat(participant.getCurrentIndex()).isEqualTo(1);
+        ArgumentCaptor<Object> state = ArgumentCaptor.forClass(Object.class);
+        verify(messenger).toUser(eq("s@quiz.kz"), eq("state"), state.capture());
+        assertThat(((kz.iitu.quiz.dto.live.LiveState) state.getValue()).status()).isEqualTo("DONE");
+    }
+
+    @Test
+    void atOwnPaceQuestionsNotReachedCountAsUnanswered() {
+        Question second = new Question(QuestionType.SINGLE_CHOICE, "3 + 3?", 20, 1);
+        second.setId(200L);
+        when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(question, second));
+        session.setSelfPaced(true);
+        participant.setCurrentIndex(0);
+        participant.setQuestionClosed(true);
+        when(answerRepository.findAllInSession(7L)).thenReturn(List.of(
+                new LiveAnswer(participant, question, java.util.Set.of(question.getOptions().get(1)), null, true, 5000, 875)));
+
+        service.end(7L, 1L);
+
+        ArgumentCaptor<Attempt> attempt = ArgumentCaptor.forClass(Attempt.class);
+        verify(attemptRepository).save(attempt.capture());
+        assertThat(attempt.getValue().getScorePercent()).isEqualTo(50);
+        assertThat(attempt.getValue().getTimeSpentSeconds()).isEqualTo(5);
+    }
+
     // ---------------------------------------------------------------- roles
 
     @Test

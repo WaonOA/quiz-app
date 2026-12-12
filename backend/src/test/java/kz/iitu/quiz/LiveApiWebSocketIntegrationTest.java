@@ -116,6 +116,58 @@ class LiveApiWebSocketIntegrationTest {
     }
 
     @Test
+    void aGuestPlaysByPinAtOwnPace() throws Exception {
+        String teacher = login("teacher@quiz.kz");
+        String mine = send("GET", "/api/v1/quizzes/mine", teacher, null).body();
+        Number quizId = JsonPath.<List<Number>>read(mine, "$[?(@.title == 'Live demo')].id").get(0);
+        Number sessionId = JsonPath.read(send("POST", "/api/v1/live?quizId=" + quizId, teacher, null).body(), "$.sessionId");
+        String hostInfo = send("GET", "/api/v1/live/" + sessionId + "/host", teacher, null).body();
+        String pin = JsonPath.read(hostInfo, "$.pin");
+        int total = JsonPath.read(hostInfo, "$.totalQuestions");
+
+        String unknown = pin.equals("000000") ? "000001" : "000000";
+        assertThat(send("POST", "/api/v1/auth/guest", null, guest(unknown, "Aru")).statusCode()).isEqualTo(404);
+        assertThat(send("POST", "/api/v1/auth/guest", null, guest(pin, " ")).statusCode()).isEqualTo(400);
+        HttpResponse<String> guest = send("POST", "/api/v1/auth/guest", null, guest(pin, "Aru"));
+        assertThat(guest.statusCode()).isEqualTo(201);
+        assertThat(JsonPath.<Boolean>read(guest.body(), "$.user.guest")).isTrue();
+        assertThat(JsonPath.<String>read(guest.body(), "$.user.role")).isEqualTo("STUDENT");
+
+        StompSession host = connect(teacher);
+        StompSession player = connect("Bearer " + JsonPath.read(guest.body(), "$.accessToken"));
+        BlockingQueue<Map<String, Object>> pace = subscribe(host, "/topic/live/" + sessionId + "/pace");
+        BlockingQueue<Map<String, Object>> broadcast = subscribe(player, "/topic/live/" + sessionId + "/question");
+        BlockingQueue<Map<String, Object>> question = subscribe(player, "/user/queue/live/question");
+        BlockingQueue<Map<String, Object>> reveal = subscribe(player, "/user/queue/live/reveal");
+        BlockingQueue<Map<String, Object>> state = subscribe(player, "/user/queue/live/state");
+        Thread.sleep(300);
+        player.send("/app/live/" + sessionId + "/join", Map.of());
+        assertThat(poll(state, "state").get("status")).isEqualTo("LOBBY");
+        assertThat(send("POST", "/api/v1/auth/guest", null, guest(pin, "ARU")).body()).contains("validation.nickname.taken");
+
+        host.send("/app/live/" + sessionId + "/start", Map.of("selfPaced", true));
+        assertThat(((List<?>) poll(pace, "pace").get("entries"))).hasSize(1);
+        for (int i = 0; i < total; i++) {
+            Map<String, Object> q = poll(question, "question");
+            assertThat(q.get("index")).isEqualTo(i);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> options = (List<Map<String, Object>>) q.get("options");
+            player.send("/app/live/" + sessionId + "/answer",
+                    Map.of("questionId", q.get("questionId"), "optionIds", List.of(options.get(0).get("id"))));
+            assertThat(poll(reveal, "reveal").get("index")).isEqualTo(i);
+            assertThat(poll(pace, "pace").get("finished")).isEqualTo(i == total - 1 ? 1 : 0);
+            player.send("/app/live/" + sessionId + "/advance", Map.of());
+        }
+        assertThat(poll(state, "state").get("status")).isEqualTo("DONE");
+        assertThat(broadcast).isEmpty();
+        host.send("/app/live/" + sessionId + "/end", Map.of());
+    }
+
+    private static String guest(String pin, String nickname) {
+        return "{\"pin\":\"" + pin + "\",\"nickname\":\"" + nickname + "\",\"language\":\"en\"}";
+    }
+
+    @Test
     void sockJsIsGone() throws Exception {
         assertThat(send("GET", "/ws/info", null, null).statusCode()).isNotEqualTo(200);
     }

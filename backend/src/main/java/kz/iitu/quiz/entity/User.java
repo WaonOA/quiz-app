@@ -38,6 +38,10 @@ public class User {
     @Column(length = 5)
     private String preferredLanguage;
 
+    /** Joined a Live game by PIN without registration: has no real email and no known password. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean guest;
+
     public User(String fullName, String email, String passwordHash, Role role) {
         this.fullName = fullName;
         this.email = email;

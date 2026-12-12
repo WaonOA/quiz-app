@@ -12,6 +12,8 @@ export const initialPlayer = {
   personal: null,
   finished: null,
   personalFinal: null,
+  /** Own pace: questions and solutions come to this player only, and the player opens the next one. */
+  selfPaced: false,
 }
 
 const RECEIVED = { key: 'live.js.answerReceived', check: true }
@@ -36,6 +38,8 @@ export function playerReducer(s, action) {
       return { ...s, lobby: action.lobby }
     case 'question':
       return openQuestion(s, action.question, false)
+    case 'ownQuestion':
+      return { ...openQuestion(s, action.question, false), selfPaced: true }
     case 'choose': {
       if (s.answered || s.timeUp || !s.question) return s
       if (s.question.type !== 'MULTIPLE_CHOICE') return { ...s, selected: [action.optionId] }
@@ -66,7 +70,8 @@ export function playerReducer(s, action) {
       return { ...s, screen: 'FINISHED', personalFinal: action.final }
     case 'state': {
       const st = action.state
-      const base = { ...s, lobby: st.lobby ?? s.lobby }
+      const base = { ...s, lobby: st.lobby ?? s.lobby, selfPaced: !!st.selfPaced }
+      if (st.status === 'DONE') return { ...base, screen: 'DONE', personalFinal: st.personalFinal }
       if (st.status === 'QUESTION' && st.question) {
         return st.eligible
           ? openQuestion(base, st.question, st.answered)

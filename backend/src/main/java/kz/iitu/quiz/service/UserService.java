@@ -1,5 +1,7 @@
 package kz.iitu.quiz.service;
 
+import java.util.UUID;
+import kz.iitu.quiz.entity.Role;
 import kz.iitu.quiz.config.AppUserDetails;
 import kz.iitu.quiz.dto.RegisterForm;
 import kz.iitu.quiz.entity.User;
@@ -46,6 +48,16 @@ public class UserService implements UserDetailsService {
             throw new FormValidationException("role", "validation.role.required");
         }
         User user = new User(form.getFullName().trim(), email, passwordEncoder.encode(form.getPassword()), form.getRole());
+        user.setPreferredLanguage(SupportedLanguage.fromCode(language).map(SupportedLanguage::getCode).orElse(null));
+        return new AppUserDetails(userRepository.save(user));
+    }
+
+    /** The email is not a real address and the password is not known to anyone: the account lives in its tokens. */
+    @Transactional
+    public AppUserDetails registerGuest(String nickname, String language) {
+        User user = new User(nickname.trim(), "guest-" + UUID.randomUUID() + "@guest.invalid",
+                passwordEncoder.encode(UUID.randomUUID().toString()), Role.STUDENT);
+        user.setGuest(true);
         user.setPreferredLanguage(SupportedLanguage.fromCode(language).map(SupportedLanguage::getCode).orElse(null));
         return new AppUserDetails(userRepository.save(user));
     }

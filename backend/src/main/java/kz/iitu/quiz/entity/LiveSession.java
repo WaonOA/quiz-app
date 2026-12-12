@@ -41,6 +41,10 @@ public class LiveSession {
 
     private Instant questionStartedAt;
 
+    /** Everyone goes through the questions at their own pace; the position is kept in LiveParticipant. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean selfPaced;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

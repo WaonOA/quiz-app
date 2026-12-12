@@ -8,6 +8,8 @@ export function RequireAuth() {
   const location = useLocation()
   if (!ready) return null
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  // A guest has an account only for the Live game they joined.
+  if (user.guest && !location.pathname.startsWith('/live/')) return <Navigate to="/join" replace />
   return <Outlet />
 }
 
@@ -17,9 +19,9 @@ export function RequireRole({ role }) {
   return user?.role === role ? <Outlet /> : <ErrorPage status={403} />
 }
 
-/** Login and registration: a signed-in user goes to the dashboard. */
+/** Login and registration: a signed-in user goes to the dashboard; a guest may get a real account. */
 export function GuestOnly() {
   const { user, ready } = useAuth()
   if (!ready) return null
-  return user ? <Navigate to="/dashboard" replace /> : <Outlet />
+  return user && !user.guest ? <Navigate to="/dashboard" replace /> : <Outlet />
 }

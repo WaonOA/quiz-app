@@ -35,7 +35,7 @@ export function Navbar() {
           <span>!</span>Quiz
         </Link>
 
-        {user && (
+        {user && !user.guest && (
           <nav className="nav-tabs" aria-label={t('nav.main')}>
             <NavLink className={tabClass} to="/dashboard">
               {t('nav.dashboard')}
@@ -66,7 +66,7 @@ export function Navbar() {
                 </span>
                 <div className="nav-user-info">
                   <div className="nav-user-name">{user.fullName}</div>
-                  <div className="nav-user-role">{t(`enum.role.${user.role}`)}</div>
+                  <div className="nav-user-role">{t(user.guest ? 'guest.role' : `enum.role.${user.role}`)}</div>
                 </div>
               </Link>
               <button type="button" className="nav-logout" onClick={() => void onLogout()}>

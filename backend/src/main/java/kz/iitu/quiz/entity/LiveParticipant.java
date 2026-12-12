@@ -1,5 +1,6 @@
 package kz.iitu.quiz.entity;
 
+import java.time.Instant;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -47,6 +48,16 @@ public class LiveParticipant {
     /** Place after the reveal before that, used to show how places changed. */
     @Column(nullable = false)
     private int previousRank;
+
+    /** Self-paced game: the question this participant is on (-1 = not started, number of questions = done). */
+    @Column(nullable = false, columnDefinition = "integer default -1")
+    private int currentIndex = -1;
+
+    private Instant questionStartedAt;
+
+    /** Self-paced game: the current question is answered or its time is over, its solution has been shown. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean questionClosed;
 
     public LiveParticipant(LiveSession session, User student, String nickname, LocalDateTime joinedAt,
                            int firstQuestionIndex) {

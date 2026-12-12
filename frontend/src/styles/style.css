@@ -1153,3 +1153,9 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .bank-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .bank-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .bank-filters .input { flex: 1; min-width: 200px; }
+
+/* ---------- Live: own pace, joining without an account ---------- */
+.guest-join { display: grid; place-items: center; padding: 24px 16px; }
+.live-mode { margin: 12px 0 16px; }
+.pin-inline { margin-bottom: 12px; }
+.pace-list progress { flex: 1; min-width: 60px; max-width: 260px; height: 10px; accent-color: var(--primary); }
