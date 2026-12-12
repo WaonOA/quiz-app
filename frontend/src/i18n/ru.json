@@ -111,6 +111,7 @@
   "common.live": "Live",
   "common.next": "Вперёд",
   "common.noCategory": "Без категории",
+  "common.offline": "Нет подключения к интернету. Ответы не отправляются.",
   "common.previous": "Назад",
   "common.resetFilters": "Сбросить фильтры",
   "common.search": "Поиск",

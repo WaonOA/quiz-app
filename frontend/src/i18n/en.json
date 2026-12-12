@@ -111,6 +111,7 @@
   "common.live": "Live",
   "common.next": "Next",
   "common.noCategory": "No category",
+  "common.offline": "No internet connection. Answers are not being sent.",
   "common.previous": "Previous",
   "common.resetFilters": "Reset filters",
   "common.search": "Search",

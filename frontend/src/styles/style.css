@@ -1187,3 +1187,6 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .flashcard-text { font-size: 1.4rem; font-weight: 600; }
 .flashcard-answer { display: grid; gap: 8px; padding-top: 18px; border-top: 1px solid var(--border); width: 100%; font-size: 1.25rem; color: var(--primary); font-weight: 600; }
 .flashcard-answer .muted { font-weight: 400; }
+
+/* ---------- Installed app ---------- */
+.offline-banner { padding: 10px 16px; text-align: center; background: var(--error-soft); color: var(--error); font-weight: 600; }

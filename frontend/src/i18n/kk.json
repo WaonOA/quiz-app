@@ -111,6 +111,7 @@
   "common.live": "Live",
   "common.next": "Алға",
   "common.noCategory": "Санатсыз",
+  "common.offline": "Интернет байланысы жоқ. Жауаптар жіберілмейді.",
   "common.previous": "Артқа",
   "common.resetFilters": "Сүзгілерді тазалау",
   "common.search": "Іздеу",
