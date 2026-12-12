@@ -139,7 +139,7 @@ p { margin: 0 0 .75rem; }
 .logo span { color: inherit; }
 .logo:hover { text-decoration: none; }
 
-.nav-tabs { display: flex; gap: 32px; flex-wrap: wrap; align-self: stretch; }
+.nav-tabs { display: flex; gap: 22px; flex-wrap: wrap; align-self: stretch; }
 .nav-tab {
     display: flex;
     align-items: center;
@@ -1269,3 +1269,28 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .theme-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 900px) { .nav-tabs { gap: 4px 8px; align-self: auto; } }
 @media (max-width: 480px) { .nav-user-info { display: none; } .nav-tab { padding: 6px 8px; } }
+
+/* ---------- Card sets ---------- */
+progress { accent-color: var(--primary); }
+.set-card h3 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.set-card p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.set-card progress, .learn-progress progress { width: 100%; height: 10px; }
+.set-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.term-list { list-style: none; margin: 0; padding: 0; }
+.term-list li { display: grid; grid-template-columns: 1fr 1.5fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.import-cards { margin-bottom: 24px; }
+.import-cards summary { cursor: pointer; font-weight: 600; }
+.import-cards label { display: block; margin: 12px 0 6px; }
+.import-cards .btn { margin-top: 12px; }
+.card-rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: card; }
+.card-rows li { counter-increment: card; display: grid; grid-template-columns: 24px 1fr 1.5fr auto; gap: 10px; align-items: start; }
+.card-rows li::before { content: counter(card); padding-top: 10px; color: var(--text-muted); font-size: .85rem; }
+.learn-progress { margin-bottom: 28px; }
+.empty-state .btn + .btn { margin-left: 8px; }
+@media (max-width: 600px) {
+    .card-rows li { grid-template-columns: 24px 1fr auto; }
+    .card-rows li > div + div { grid-column: 2; }
+    .card-rows li > button { grid-column: 3; grid-row: 1; }
+    .term-list li { grid-template-columns: 1fr auto; }
+    .term-list li > span:nth-child(2) { grid-column: 1; }
+}

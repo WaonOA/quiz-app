@@ -1,11 +1,15 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
+import { CardSetEditPage } from '../pages/CardSetEditPage'
+import { CardSetPage } from '../pages/CardSetPage'
+import { CardSetsPage } from '../pages/CardSetsPage'
 import { ClassesPage } from '../pages/ClassesPage'
 import { ClassPage } from '../pages/ClassPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { FlashcardsPage } from '../pages/FlashcardsPage'
 import { GuestJoinPage } from '../pages/GuestJoinPage'
+import { LearnPage } from '../pages/LearnPage'
 import { LiveHostPage } from '../pages/LiveHostPage'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
 import { MyAttemptsPage } from '../pages/MyAttemptsPage'
@@ -42,6 +46,11 @@ export const routes = [
           { path: 'profile', element: <ProfilePage /> },
           { path: 'classes', element: <ClassesPage /> },
           { path: 'quizzes/:id/cards', element: <FlashcardsPage /> },
+          { path: 'sets', element: <CardSetsPage /> },
+          { path: 'sets/new', element: <CardSetEditPage /> },
+          { path: 'sets/:id', element: <CardSetPage /> },
+          { path: 'sets/:id/edit', element: <CardSetEditPage /> },
+          { path: 'sets/:id/learn', element: <LearnPage /> },
           {
             element: <RequireRole role="TEACHER" />,
             children: [
