@@ -514,6 +514,8 @@
   "stats.quiz": "Quiz",
   "stats.resultsFor": "Results for {0}",
   "stats.subtitle": "How students perform on your quizzes.",
+  "theme.toDark": "Switch to the dark theme",
+  "theme.toLight": "Switch to the light theme",
   "validation.answerText.required": "Enter the answer text.",
   "validation.answerText.tooLong": "The answer is too long (max {max} characters).",
   "validation.assignment.due": "Set the deadline.",

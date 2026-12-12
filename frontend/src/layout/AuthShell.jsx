@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { LangSwitch } from './LangSwitch'
+import { TopControls } from './TopControls'
 
 /** One centred card for the pages that work without signing in. */
 export function AuthShell({ children }) {
@@ -9,7 +9,7 @@ export function AuthShell({ children }) {
         <Link className="logo" to="/login">
           <span>!</span>Quiz
         </Link>
-        <LangSwitch />
+        <TopControls />
       </header>
       <main className="auth-main guest-join">{children}</main>
     </div>

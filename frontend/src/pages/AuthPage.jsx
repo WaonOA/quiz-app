@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
-import { LangSwitch } from '../layout/LangSwitch'
+import { TopControls } from '../layout/TopControls'
 
 export function AuthPage({ mode }) {
   const { t } = useI18n()
@@ -14,7 +14,7 @@ export function AuthPage({ mode }) {
         <Link className="logo" to="/login">
           <span>!</span>Quiz
         </Link>
-        <LangSwitch />
+        <TopControls />
       </header>
       <div className="auth-page">
         <section className="auth-intro">

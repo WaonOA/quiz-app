@@ -514,6 +514,8 @@
   "stats.quiz": "Тест",
   "stats.resultsFor": "«{0}» тестінің нәтижелері",
   "stats.subtitle": "Студенттер сіздің тесттеріңізді қалай тапсырып жатыр.",
+  "theme.toDark": "Қараңғы тақырыпты қосу",
+  "theme.toLight": "Жарық тақырыпты қосу",
   "validation.answerText.required": "Жауап мәтінін енгізіңіз.",
   "validation.answerText.tooLong": "Жауап тым ұзын (ең көбі {max} таңба).",
   "validation.assignment.due": "Мерзімін көрсетіңіз.",

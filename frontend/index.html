@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>!Quiz</title>
     <meta name="theme-color" content="#136B4F" />
+    <script>
+      // Before the first paint, so a dark page does not flash white. The choice is saved by ThemeSwitch.
+      document.documentElement.dataset.theme =
+        localStorage.getItem('quiz.theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/apple-180.png" />

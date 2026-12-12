@@ -514,6 +514,8 @@
   "stats.quiz": "Тест",
   "stats.resultsFor": "Результаты теста «{0}»",
   "stats.subtitle": "Как студенты справляются с вашими тестами.",
+  "theme.toDark": "Включить тёмную тему",
+  "theme.toLight": "Включить светлую тему",
   "validation.answerText.required": "Введите текст ответа.",
   "validation.answerText.tooLong": "Слишком длинный ответ (не более {max} символов).",
   "validation.assignment.due": "Укажите срок сдачи.",

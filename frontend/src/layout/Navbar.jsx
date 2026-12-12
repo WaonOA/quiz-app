@@ -2,7 +2,7 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar } from '../components/Avatar'
 import { useI18n } from '../i18n/I18nProvider'
-import { LangSwitch } from './LangSwitch'
+import { TopControls } from './TopControls'
 
 const tabClass = ({ isActive }) => `nav-tab${isActive ? ' active' : ''}`
 
@@ -53,7 +53,7 @@ export function Navbar() {
         )}
 
         <div className="nav-right">
-          <LangSwitch />
+          <TopControls />
           {user ? (
             <div className="nav-user">
               <Link className="nav-user-link" to="/profile" title={t('profile.title')}>
