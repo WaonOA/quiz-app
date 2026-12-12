@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A user's own set of study cards. A shared one is open to everyone who has its link. */
+/** A user's own set of study cards. A shared one is public: it is in the catalog and open to everyone. */
 @Entity
 @Table(name = "card_sets", indexes = @Index(name = "idx_card_set_owner", columnList = "owner_id"))
 @Getter

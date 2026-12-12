@@ -59,12 +59,16 @@ public class QuizService {
     /** One page of published public quizzes, optionally filtered by category and a search text. */
     public CatalogPage catalog(Long categoryId, String query, int page, int size) {
         int pageSize = Math.min(Math.max(size, 1), CATALOG_MAX_PAGE_SIZE);
-        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        String search = needle.isEmpty() ? "" : "%" + needle.replace("%", "").replace("_", "") + "%";
-        Page<Quiz> result = quizRepository.findCatalog(QuizStatus.PUBLISHED, categoryId, search,
+        Page<Quiz> result = quizRepository.findCatalog(QuizStatus.PUBLISHED, categoryId, likePattern(query),
                 PageRequest.of(Math.max(page, 0), pageSize));
         return new CatalogPage(toCards(result.getContent()), result.getNumber(), pageSize,
                 result.getTotalElements(), result.getTotalPages());
+    }
+
+    /** A lower-case LIKE pattern for a catalog search, or "" when nothing is searched. */
+    static String likePattern(String query) {
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        return needle.isEmpty() ? "" : "%" + needle.replace("%", "").replace("_", "") + "%";
     }
 
     public List<QuizCardDto> quizzesByAuthor(Long authorId) {

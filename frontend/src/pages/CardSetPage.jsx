@@ -21,7 +21,9 @@ export function CardSetPage() {
     mutationFn: () => api(`/card-sets/${id}`, { method: 'DELETE' }),
     onSuccess: async () => {
       navigate('/sets')
-      await queryClient.invalidateQueries({ queryKey: ['card-sets', 'list'] })
+      await Promise.all(
+        ['list', 'catalog'].map((part) => queryClient.invalidateQueries({ queryKey: ['card-sets', part] })),
+      )
     },
   })
   if (error instanceof ApiError) return <ErrorPage status={error.status} code={error.body?.code} />

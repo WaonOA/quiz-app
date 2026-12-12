@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
 import { CodeInput } from '../components/CodeInput'
+import { Pager } from '../components/Pager'
 import { QuizCard } from '../components/QuizCard'
 import { useDebounced } from '../hooks/useDebounced'
 import { useI18n } from '../i18n/I18nProvider'
@@ -322,27 +323,7 @@ function Catalog({ isStudent }) {
       {shown && shown.length > 0 && (
         <p className="muted small catalog-count">{t('dashboard.catalog.count', quizzes.data.totalItems)}</p>
       )}
-      {totalPages > 1 && (
-        <nav className="pager" aria-label={t('dashboard.catalog.pages')}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={page === 0}
-            onClick={() => goTo(page - 1)}
-          >
-            {t('common.previous')}
-          </button>
-          <span className="muted small">{t('dashboard.catalog.page', page + 1, totalPages)}</span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={page + 1 >= totalPages}
-            onClick={() => goTo(page + 1)}
-          >
-            {t('common.next')}
-          </button>
-        </nav>
-      )}
+      <Pager page={page} totalPages={totalPages} onChange={goTo} />
     </section>
   )
 }

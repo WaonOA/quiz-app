@@ -158,6 +158,24 @@ class CardSetApiTest {
     }
 
     @Test
+    void theCatalogShowsPublicSetsOfEveryoneAndFindsThemByText() throws Exception {
+        String word = "Zebra" + UUID.randomUUID().toString().substring(0, 8);
+        for (String shared : List.of("true", "true", "false")) {
+            send(post("/api/v1/card-sets"), owner, "{'title':'" + word + "','description':'','shared':" + shared
+                    + ",'cards':[" + card(null, "cat", "кот") + "]}").andExpect(status().isCreated());
+        }
+        String catalog = "/api/v1/card-sets/catalog?q=" + word.toLowerCase();
+        read(catalog, other).andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.items[0].title").value(word)).andExpect(jsonPath("$.items[0].mine").value(false))
+                .andExpect(jsonPath("$.items[0].cardCount").value(1)).andExpect(jsonPath("$.items[0].cards").isEmpty());
+        read(catalog, owner).andExpect(jsonPath("$.items[0].mine").value(true));
+        read(catalog + "&page=1&size=1", other).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.page").value(1)).andExpect(jsonPath("$.totalPages").value(2));
+        read("/api/v1/card-sets/catalog?q=no" + word, other).andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get(catalog)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void emptyTitlesAndCardsAreRefusedWithTheirPlace() throws Exception {
         send(post("/api/v1/card-sets"), owner, "{'title':'','shared':false,'cards':[]}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[?(@.field == 'title')].code").value("validation.cardSet.title"))

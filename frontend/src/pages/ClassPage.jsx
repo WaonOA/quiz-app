@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { ClassStatistics } from '../components/ClassStatistics'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
@@ -66,6 +67,8 @@ export function ClassPage() {
         </div>
       </div>
       {remove.error && <GeneralErrors errors={toFormErrors(remove.error)} />}
+
+      <ClassStatistics students={room.students} assignments={room.assignments} />
 
       <AssignForm classId={id} />
 

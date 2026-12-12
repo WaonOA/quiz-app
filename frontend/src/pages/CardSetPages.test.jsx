@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
@@ -117,4 +117,34 @@ test('a term is chosen, then typed, then the set is learned', async () => {
   await userEvent.keyboard('{Enter}') // the focus stays in the field
   expect(await screen.findByText('The whole set is learned!')).toBeInTheDocument()
   expect(sent).toEqual(['dog', 'cat', 'cat'])
+})
+
+test('the catalog shows public sets of other people and finds them', async () => {
+  const asked = []
+  const found = [set({ id: 8, title: 'Planets', mine: false, ownerName: 'Aru', cards: null })]
+  server.use(
+    http.get('/api/v1/card-sets', () => HttpResponse.json([set({ cards: null })])),
+    http.get('/api/v1/card-sets/catalog', ({ request }) => {
+      const params = new URL(request.url).searchParams
+      asked.push([params.get('q'), params.get('page')])
+      const items = params.get('q') === 'zzz' ? [] : found
+      return HttpResponse.json({
+        items,
+        page: 0,
+        size: 12,
+        totalItems: items.length * 13,
+        totalPages: items.length * 2,
+      })
+    }),
+  )
+  renderApp('/sets')
+  const catalog = within((await screen.findByRole('heading', { name: 'Card catalog' })).closest('section'))
+  expect((await catalog.findByText('Planets')).closest('a')).toHaveAttribute('href', '/sets/8')
+  expect(catalog.getByText(/by Aru/)).toBeInTheDocument()
+  expect(catalog.queryByText('Animals')).not.toBeInTheDocument()
+  await userEvent.click(catalog.getByRole('button', { name: 'Next' }))
+  await waitFor(() => expect(asked).toContainEqual([null, '1']))
+  await userEvent.type(catalog.getByRole('searchbox'), 'zzz')
+  expect(await catalog.findByText('No card sets here yet')).toBeInTheDocument()
+  expect(asked.at(-1)).toEqual(['zzz', '0'])
 })

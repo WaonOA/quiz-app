@@ -101,3 +101,50 @@ test('a teacher assigns a published quiz and sees an error under the deadline', 
   expect(await screen.findByText('The deadline must be in the future and after the opening time.')).toBeInTheDocument()
   expect(sent).toEqual([{ quizId: 4, opensAt: null, dueAt: '2020-01-01T10:00' }])
 })
+
+test('the class statistics count what is done and leave out assignments that are not open yet', async () => {
+  signIn(teacher)
+  const result = (studentId, studentName, scorePercent) => ({
+    studentId,
+    studentName,
+    attemptId: scorePercent === null ? null : studentId,
+    scorePercent,
+  })
+  server.use(
+    http.get('/api/v1/quizzes/mine', () => HttpResponse.json([])),
+    http.get('/api/v1/classes/7', () =>
+      HttpResponse.json({
+        id: 7,
+        name: 'SE-2301',
+        joinCode: '123456',
+        students: [
+          { id: 9, fullName: 'Dana', email: 'd@quiz.kz' },
+          { id: 10, fullName: 'Timur', email: 't@quiz.kz' },
+          { id: 11, fullName: 'Zere', email: 'z@quiz.kz' },
+        ],
+        assignments: [
+          { ...assignment(), results: [result(9, 'Dana', 50), result(10, 'Timur', 90), result(11, 'Zere', null)] },
+          {
+            ...assignment({ id: 2, quizTitle: 'Physics', status: 'CLOSED' }),
+            results: [result(9, 'Dana', 70), result(10, 'Timur', null), result(11, 'Zere', null)],
+          },
+          {
+            ...assignment({ id: 3, quizTitle: 'Later', status: 'UPCOMING' }),
+            results: [result(9, 'Dana', null), result(10, 'Timur', null), result(11, 'Zere', null)],
+          },
+        ],
+      }),
+    ),
+  )
+  renderApp('/classes/7')
+  const section = within((await screen.findByRole('heading', { name: 'Class statistics' })).closest('section'))
+  const rows = section.getAllByRole('row').slice(1)
+  expect(rows.map((r) => [...r.cells].map((c) => c.textContent))).toEqual([
+    ['Timur', '90%', '—', '1 / 2', '90%'],
+    ['Dana', '50%', '70%', '2 / 2', '60%'],
+    ['Zere', '—', '—', '0 / 2', '—'],
+  ])
+  expect(section.queryByText('Later')).not.toBeInTheDocument()
+  expect(section.getByText('70%', { selector: '.stat-value' })).toBeInTheDocument() // (50 + 90 + 70) / 3
+  expect(section.getByText('50%', { selector: '.stat-value' })).toBeInTheDocument() // 3 of 6 done
+})

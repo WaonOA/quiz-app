@@ -201,7 +201,8 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   `POST /api/v1/review` checks an answer. A correct one moves the question on, a wrong one starts it over; a question
   that is not due gets 409 `error.review.notDue`.
 - **Card sets (both roles):** `/api/v1/card-sets` lists, creates, changes and deletes one's own sets. A set marked
-  `shared` can be learned by everyone who has its link; only the owner changes it.
+  `shared` is public: everyone finds it in `GET /api/v1/card-sets/catalog?q=&page=&size=` and can learn it; only the
+  owner changes it.
 - **Learn mode:** `GET /api/v1/card-sets/{id}/learn` gives the next question, `POST` checks the answer, `DELETE` starts
   over. A term is first chosen among options, then typed from memory; a mistake sends the card back to the start.
   Seven cards are learned at a time.

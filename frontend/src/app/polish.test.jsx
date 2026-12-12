@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { server } from '../test/server'
 import { renderApp, signIn, student, teacher } from '../test/renderApp'
 
+const noPublicSets = { items: [], page: 0, size: 12, totalItems: 0, totalPages: 0 }
+
+beforeEach(() => server.use(http.get('/api/v1/card-sets/catalog', () => HttpResponse.json(noPublicSets))))
 afterEach(() => vi.restoreAllMocks())
 
 const card = (id) => ({ id, term: `t${id}`, definition: `d${id}`, known: false })

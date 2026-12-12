@@ -1,6 +1,7 @@
 package kz.iitu.quiz.service;
 
 import kz.iitu.quiz.dto.cardset.CardSetDto;
+import kz.iitu.quiz.dto.cardset.CardSetPage;
 import kz.iitu.quiz.dto.cardset.CardSetRequest;
 import kz.iitu.quiz.dto.cardset.LearnDto;
 import kz.iitu.quiz.entity.Card;
@@ -14,6 +15,8 @@ import kz.iitu.quiz.repository.CardProgressRepository;
 import kz.iitu.quiz.repository.CardSetRepository;
 import kz.iitu.quiz.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +45,20 @@ public class CardSetService {
 
     @Transactional(readOnly = true)
     public List<CardSetDto> list(Long userId) {
-        List<CardSet> sets = cardSetRepository.findForUser(userId);
+        return summaries(cardSetRepository.findForUser(userId), userId);
+    }
+
+    /** One page of everyone's public sets, optionally filtered by a search text. */
+    @Transactional(readOnly = true)
+    public CardSetPage catalog(String query, int page, int size, Long userId) {
+        int pageSize = Math.min(Math.max(size, 1), QuizService.CATALOG_MAX_PAGE_SIZE);
+        Page<CardSet> result = cardSetRepository.findCatalog(QuizService.likePattern(query),
+                PageRequest.of(Math.max(page, 0), pageSize));
+        return new CardSetPage(summaries(result.getContent(), userId), result.getNumber(), pageSize,
+                result.getTotalElements(), result.getTotalPages());
+    }
+
+    private List<CardSetDto> summaries(List<CardSet> sets, Long userId) {
         if (sets.isEmpty()) {
             return List.of();
         }
