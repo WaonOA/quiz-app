@@ -28,9 +28,14 @@ export function DashboardPage() {
           <p className="muted">{t(isTeacher ? 'dashboard.subtitle.teacher' : 'dashboard.subtitle.student')}</p>
         </div>
         {isTeacher && (
-          <Link className="btn btn-primary" to="/quizzes/new">
-            + {t('dashboard.createQuiz')}
-          </Link>
+          <div className="header-buttons">
+            <Link className="btn btn-secondary" to="/import">
+              {t('word.title')}
+            </Link>
+            <Link className="btn btn-primary" to="/quizzes/new">
+              + {t('dashboard.createQuiz')}
+            </Link>
+          </div>
         )}
       </div>
 

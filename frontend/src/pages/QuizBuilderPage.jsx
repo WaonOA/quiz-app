@@ -37,10 +37,16 @@ export function QuizBuilderPage() {
 
 function Builder({ quizId, quiz, initial }) {
   const { t, tp, has } = useI18n()
-  const notice = useLocation().state?.success
+  const { state } = useLocation()
+  const notice = state?.success
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState(() => S.toDraft(initial))
+  const [form, setForm] = useState(() => {
+    const draft = S.toDraft(initial)
+    // Questions found in a Word file (WordImportPage).
+    const imported = quizId ? null : state?.imported
+    return imported ? S.addQuestions({ ...draft, title: imported.title, questions: [] }, imported.questions) : draft
+  })
   const [errors, setErrors] = useState(NO_ERRORS)
   const [imageErrors, setImageErrors] = useState({})
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/categories') })

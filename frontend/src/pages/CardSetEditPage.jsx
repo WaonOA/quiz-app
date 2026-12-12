@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
@@ -39,10 +39,12 @@ function SetForm({ id, saved }) {
   const { t, tp } = useI18n()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [title, setTitle] = useState(saved?.title ?? '')
+  // Cards found in a Word file (WordImportPage).
+  const imported = useLocation().state?.imported
+  const [title, setTitle] = useState(saved?.title ?? imported?.title ?? '')
   const [description, setDescription] = useState(saved?.description ?? '')
   const [shared, setShared] = useState(saved?.shared ?? false)
-  const [cards, setCards] = useState(() => saved?.cards.map(row) ?? [row(), row(), row()])
+  const [cards, setCards] = useState(() => (saved ?? imported)?.cards.map((c) => row(c)) ?? [row(), row(), row()])
   const save = useMutation({
     mutationFn: (json) => api(id ? `/card-sets/${id}` : '/card-sets', { method: id ? 'PUT' : 'POST', json }),
     onSuccess: async (created) => {
