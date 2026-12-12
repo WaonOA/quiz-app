@@ -29,6 +29,10 @@ public class QuestionForm {
     @Size(max = 1000, message = "{validation.questionText.tooLong}")
     private String text;
 
+    /** Optional; students see it in the review after the attempt. */
+    @Size(max = 1000, message = "{validation.explanation.tooLong}")
+    private String explanation;
+
     @NotNull(message = "{validation.timeLimit.required}")
     @Min(value = MIN_TIME, message = "{validation.timeLimit.min}")
     @Max(value = MAX_TIME, message = "{validation.timeLimit.max}")

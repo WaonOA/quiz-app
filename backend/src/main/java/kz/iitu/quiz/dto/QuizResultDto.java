@@ -27,7 +27,8 @@ public record QuizResultDto(Long attemptId,
                        String imageUrl,
                        List<OptionView> selectedAnswers,
                        List<OptionView> correctAnswers,
-                       boolean correct) {
+                       boolean correct,
+                       String explanation) {
 
         public boolean timedOut() {
             return selectedAnswers.isEmpty();

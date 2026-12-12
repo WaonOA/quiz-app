@@ -353,4 +353,35 @@ class QuizApiControllerTest {
         mvc.perform(get("/api/v1/quizzes").param("size", "500").header("Authorization", student))
                 .andExpect(jsonPath("$.size").value(50));
     }
+
+    @Test
+    void anExplanationIsShownInTheResultButNeverWhileTaking() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String json = quizJson(categoryId(token), 1).replace("\"timeLimitSeconds\":30",
+                "\"timeLimitSeconds\":30,\"explanation\":\"  Because A is first  \"");
+        int id = JsonPath.read(mvc.perform(multipart("/api/v1/quizzes").file(quizPart(json))
+                        .param("publish", "true").header("Authorization", token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(get("/api/v1/quizzes/" + id + "/edit").header("Authorization", token))
+                .andExpect(jsonPath("$.form.questions[0].explanation").value("Because A is first"));
+        int copyId = JsonPath.read(mvc.perform(post("/api/v1/quizzes/" + id + "/copy").header("Authorization", token))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(get("/api/v1/quizzes/" + copyId + "/edit").header("Authorization", token))
+                .andExpect(jsonPath("$.form.questions[0].explanation").value("Because A is first"));
+
+        String student = ApiTestSupport.registerBearer(mvc, "STUDENT");
+        String take = mvc.perform(get("/api/v1/quizzes/" + id + "/take").header("Authorization", student))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(take).doesNotContain("Because A is first").doesNotContain("explanation");
+        int attemptId = JsonPath.read(take, "$.question.attemptId");
+        int questionId = JsonPath.read(take, "$.question.questionId");
+        int optionId = JsonPath.read(take, "$.question.options[0].id");
+        mvc.perform(post("/api/v1/quizzes/" + id + "/take").header("Authorization", student)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"attemptId\":" + attemptId
+                                + ",\"questionId\":" + questionId + ",\"optionIds\":[" + optionId + "]}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/attempts/" + attemptId).header("Authorization", student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].explanation").value("Because A is first"));
+    }
 }

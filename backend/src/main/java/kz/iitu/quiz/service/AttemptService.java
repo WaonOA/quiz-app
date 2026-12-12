@@ -229,7 +229,7 @@ public class AttemptService {
                     .sorted(Comparator.comparingInt(AnswerOption::getOrderIndex))
                     .map(AttemptService::view).toList();
             items.add(new QuizResultDto.Item(number++, question.getType(), question.getText(), question.getImageUrl(),
-                    selected, correct, answer.isCorrect()));
+                    selected, correct, answer.isCorrect(), question.getExplanation()));
         }
         return new QuizResultDto(attempt.getId(), quiz.getId(), quiz.getTitle(),
                 quiz.getCategory() == null ? null : quiz.getCategory().getCode(),

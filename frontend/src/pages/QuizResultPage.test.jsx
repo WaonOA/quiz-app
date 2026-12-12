@@ -29,6 +29,7 @@ const result = {
       number: 2,
       type: 'TRUE_FALSE',
       questionText: 'The sky is green',
+      explanation: 'Air scatters blue light.',
       imageUrl: null,
       correct: false,
       selectedAnswers: [{ id: 5, letter: 'A', text: 'True' }],
@@ -56,6 +57,7 @@ test('the result shows score, time and a review of every answer', async () => {
   expect(screen.getByText('True')).toBeInTheDocument()
   expect(screen.getByText('False')).toBeInTheDocument()
   expect(screen.getByText('C. Paris')).toBeInTheDocument()
+  expect(screen.getByText('Air scatters blue light.')).toBeInTheDocument()
   expect(screen.getByText('No answer (time ran out)')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Retry quiz' })).toHaveAttribute('href', '/quizzes/4/take')
 })

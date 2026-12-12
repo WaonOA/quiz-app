@@ -35,6 +35,10 @@ public class Question {
     @Column(length = 300)
     private String imageUrl;
 
+    /** Why the right answer is right; shown only in the review after the attempt. */
+    @Column(length = 1000)
+    private String explanation;
+
     @Column(nullable = false)
     private int timeLimitSeconds;
 

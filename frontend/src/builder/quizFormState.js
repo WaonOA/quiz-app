@@ -30,6 +30,7 @@ export function toDraft(form) {
     questions: (form.questions ?? []).map((q) => ({
       ...q,
       text: q.text ?? '',
+      explanation: q.explanation ?? '',
       removeImage: false,
       options: q.options.map((o) => ({ ...o, text: o.text ?? '' })),
       key: key(),
@@ -45,6 +46,7 @@ export function toForm(draft) {
       id: q.id ?? null,
       type: q.type,
       text: q.text,
+      explanation: q.explanation ?? '',
       timeLimitSeconds: q.timeLimitSeconds,
       correctIndex: q.type === 'MULTIPLE_CHOICE' ? null : q.correctIndex,
       options: q.options.map((o, j) => ({

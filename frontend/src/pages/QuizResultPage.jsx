@@ -96,6 +96,11 @@ export function QuizResultPage() {
                           <span>{list(item.correctAnswers, item.type)}</span>
                         </div>
                       )}
+                      {item.explanation && (
+                        <p className="explanation small">
+                          <strong>{t('result.explanation')}</strong> {item.explanation}
+                        </p>
+                      )}
                     </td>
                     <td className={item.correct ? 'status-correct' : 'muted'}>
                       {t(item.correct ? 'result.status.correct' : 'result.status.incorrect')}

@@ -95,6 +95,7 @@ public class QuizService {
             qf.setId(question.getId());
             qf.setType(question.getType());
             qf.setText(question.getText());
+            qf.setExplanation(question.getExplanation());
             qf.setTimeLimitSeconds(question.getTimeLimitSeconds());
             qf.setImageUrl(question.getImageUrl());
             List<AnswerOption> options = question.getOptions();
@@ -202,6 +203,7 @@ public class QuizService {
                     storedNow.add(image);
                 }
                 q.setImageUrl(image);
+                q.setExplanation(question.getExplanation());
                 for (AnswerOption option : question.getOptions()) {
                     q.addOption(new AnswerOption(option.getText(), option.isCorrect(), option.getOrderIndex()));
                 }
@@ -302,6 +304,7 @@ public class QuizService {
             }
             question.setType(qf.getType());
             question.setText(qf.getText().trim());
+            question.setExplanation(blankToNull(qf.getExplanation()));
             question.setTimeLimitSeconds(qf.getTimeLimitSeconds());
             question.setOrderIndex(i);
             applyOptions(question, qf);
@@ -459,6 +462,10 @@ public class QuizService {
     private static boolean hasUpload(QuestionForm qf) {
         MultipartFile image = qf.getImage();
         return image != null && !image.isEmpty();
+    }
+
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
     }
 
     private static String field(int questionIndex, String property) {

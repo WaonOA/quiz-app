@@ -162,6 +162,20 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
       <FieldError error={err('correctIndex')} />
       <FieldError error={err('options')} />
 
+      <div className="form-group explanation-field">
+        <label htmlFor={`explanation-${q.key}`}>{t('quiz.builder.explanation')}</label>
+        <textarea
+          id={`explanation-${q.key}`}
+          className={`textarea${err('explanation') ? ' is-invalid' : ''}`}
+          rows={2}
+          maxLength={1000}
+          placeholder={t('quiz.builder.explanation.placeholder')}
+          value={q.explanation ?? ''}
+          onChange={(e) => actions.change({ explanation: e.target.value })}
+        />
+        <FieldError error={err('explanation')} />
+      </div>
+
       <div className="timer-input" style={{ marginTop: 12 }}>
         <span className="muted small">{t('quiz.builder.timeLimit')}</span>
         <input

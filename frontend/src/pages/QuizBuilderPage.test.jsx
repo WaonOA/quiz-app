@@ -269,3 +269,20 @@ test('shuffling and an attempt limit are sent with the quiz', async () => {
   expect(quiz.shuffleQuestions).toBe(true)
   expect(quiz.maxAttempts).toBe(3)
 })
+
+test('an explanation is sent with its question', async () => {
+  newQuiz()
+  let quiz = null
+  server.use(
+    http.post('/api/v1/quizzes', async ({ request }) => {
+      quiz = JSON.parse(await (await request.formData()).get('quiz').text())
+      return HttpResponse.json({ id: 11, joinCode: '555555', status: 'DRAFT' })
+    }),
+  )
+  renderApp('/quizzes/new')
+  await fillValidQuiz()
+  await userEvent.type(within(blocks()[0]).getByLabelText('Explanation (optional)'), 'Two halves')
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(quiz).not.toBeNull())
+  expect(quiz.questions.map((q) => q.explanation)).toEqual(['Two halves', ''])
+})
