@@ -60,6 +60,11 @@ final class WordParser {
     private static final Pattern HEADER = compile("^(?:№|термин\\w*|слово|слова|понятие|term|word|сөз)$", WORDS);
     private static final Pattern ALL_OF_ABOVE = compile("^(?:все |всё |нет правильн|ни один|all of|none of|барлығы|барлық).*", WORDS);
 
+    /** "Explain why…": a task for an open answer that has no question mark. */
+    private static final Pattern TASK = compile("^(?:объясн|опиш|перечисл|назов|сравн|напиш|раскро|расскаж|докаж"
+            + "|обоснуй|приведи|дайте |охарактериз|сформулир|поясни)[^\\s]*\\s.+"
+            + "|^(?:explain|describe|compare|list|name|write|define|discuss|give) (?![-–—:=]).+|.+(?:ңыз|ңіз)[.!]?$", WORDS);
+
     private static final Set<String> TRUE_WORDS = Set.of("true", "верно", "правда", "да", "истина", "дұрыс", "иә", "yes");
     private static final Set<String> FALSE_WORDS = Set.of("false", "неверно", "ложь", "нет", "бұрыс", "жоқ", "no", "қате");
 
@@ -340,6 +345,10 @@ final class WordParser {
             return;
         }
         String given = q.given != null ? q.given : options.isEmpty() ? null : options.get(0).text();
+        if (q.given == null && q.number > 0 && !q.asks() && TASK.matcher(q.text).matches()) {
+            add(QuestionType.OPEN, q.text, q.explanation, 120, null, List.of(), false);
+            return;
+        }
         if (given == null) {
             if (!define(q.text) && q.text.endsWith("?")) {
                 add(QuestionType.OPEN, q.text, q.explanation, 120, null, List.of(), false);

@@ -206,7 +206,8 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   over. A term is first chosen among options, then typed from memory; a mistake sends the card back to the start.
   Seven cards are learned at a time.
 - **Word import (both roles):** `POST /api/v1/import/word` (part `file`, .docx up to 5 MB) returns the questions and
-  definitions found in the document. Nothing is saved: the client opens them in the editors. The search works by rules,
+  definitions found in the document. Nothing is saved: the client
+  adds them to the open quiz or card set, where they can be corrected. The search works by rules,
   without AI: numbered questions with lettered answers, the right one marked with `*` or `+`, formatting, "Answer: B"
   or a key at the end; "term — definition" lines and two-column tables become cards, and three or more definitions
   also become questions. The file is read with the JDK only (zip + XML, DTDs forbidden, 10 MB of XML at most).

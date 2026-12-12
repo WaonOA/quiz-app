@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
+import { WordUpload } from '../components/WordUpload'
 import { useI18n } from '../i18n/I18nProvider'
 import { MAX_CARDS, MAX_DEFINITION, MAX_TERM, parseCards } from '../utils/importCards'
 import { ErrorPage } from './ErrorPage'
@@ -39,12 +40,10 @@ function SetForm({ id, saved }) {
   const { t, tp } = useI18n()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  // Cards found in a Word file (WordImportPage).
-  const imported = useLocation().state?.imported
-  const [title, setTitle] = useState(saved?.title ?? imported?.title ?? '')
+  const [title, setTitle] = useState(saved?.title ?? '')
   const [description, setDescription] = useState(saved?.description ?? '')
   const [shared, setShared] = useState(saved?.shared ?? false)
-  const [cards, setCards] = useState(() => (saved ?? imported)?.cards.map((c) => row(c)) ?? [row(), row(), row()])
+  const [cards, setCards] = useState(() => saved?.cards.map((c) => row(c)) ?? [row(), row(), row()])
   const save = useMutation({
     mutationFn: (json) => api(id ? `/card-sets/${id}` : '/card-sets', { method: id ? 'PUT' : 'POST', json }),
     onSuccess: async (created) => {
@@ -52,12 +51,22 @@ function SetForm({ id, saved }) {
       navigate(`/sets/${id ?? created.id}`)
     },
   })
+  const [fromWord, setFromWord] = useState(null)
   const errors = save.error ? toFormErrors(save.error) : NO_ERRORS
 
   function change(next) {
     // The errors name cards by number, so they are wrong once the list changes.
     save.reset()
     setCards(next)
+  }
+
+  function addFromWord(found) {
+    const filled = cards.filter((c) => !isBlank(c))
+    const added = found.cards.slice(0, MAX_CARDS - filled.length)
+    setFromWord({ title: found.title, count: added.length })
+    if (!added.length) return
+    if (!title.trim()) setTitle(found.title)
+    change([...filled, ...added.map((c) => row(c))])
   }
 
   function submit(e) {
@@ -117,6 +126,15 @@ function SetForm({ id, saved }) {
           <p className="muted small toggle-hint">{t('sets.shared.hint')}</p>
         </div>
 
+        <details className="panel import-cards">
+          <summary>{t('word.title')}</summary>
+          <WordUpload hint={t('word.hint.cards')} onFound={addFromWord} />
+          {fromWord && (
+            <p role="status" className={fromWord.count ? 'status-correct' : undefined}>
+              {t(fromWord.count ? 'word.added.cards' : 'word.nothing', fromWord.title, fromWord.count)}
+            </p>
+          )}
+        </details>
         <ImportCards
           room={MAX_CARDS - cards.filter((c) => !isBlank(c)).length}
           onAdd={(added) => change([...cards.filter((c) => !isBlank(c)), ...added.map(row)])}

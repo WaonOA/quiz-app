@@ -6,6 +6,7 @@ import { saveQuiz } from '../api/saveQuiz'
 import { QuestionEditor } from '../builder/QuestionEditor'
 import * as S from '../builder/quizFormState'
 import { AddQuestions } from '../builder/AddQuestions'
+import { WordQuestions } from '../builder/WordQuestions'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
@@ -37,16 +38,10 @@ export function QuizBuilderPage() {
 
 function Builder({ quizId, quiz, initial }) {
   const { t, tp, has } = useI18n()
-  const { state } = useLocation()
-  const notice = state?.success
+  const notice = useLocation().state?.success
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState(() => {
-    const draft = S.toDraft(initial)
-    // Questions found in a Word file (WordImportPage).
-    const imported = quizId ? null : state?.imported
-    return imported ? S.addQuestions({ ...draft, title: imported.title, questions: [] }, imported.questions) : draft
-  })
+  const [form, setForm] = useState(() => S.toDraft(initial))
   const [errors, setErrors] = useState(NO_ERRORS)
   const [imageErrors, setImageErrors] = useState({})
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api('/categories') })
@@ -262,6 +257,16 @@ function Builder({ quizId, quiz, initial }) {
                 {tp('plural.questions', form.questions.length)}
               </span>
             </div>
+
+            <WordQuestions
+              open={!quizId}
+              unmarked={S.unmarkedQuestions(form)}
+              onAdd={(questions, title) => {
+                setForm((f) => S.addFromFile(f, questions, title))
+                // Field errors point at question indexes that may have shifted.
+                setErrors((e) => ({ ...e, fields: {} }))
+              }}
+            />
 
             <div id="questions">
               {form.questions.map((q, i) => (

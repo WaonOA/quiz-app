@@ -52,6 +52,23 @@ export function addQuestions(form, questions) {
   return { ...form, questions: [...form.questions, ...questions.map(toDraftQuestion)] }
 }
 
+const isBlank = (q) => !q.id && !q.text.trim() && !q.file && q.options.every((o) => !o.text.trim())
+
+/** Questions from a Word file replace the empty ones of a new quiz; the file name becomes a missing title. */
+export function addFromFile(form, questions, title) {
+  const kept = form.questions.filter((q) => !isBlank(q))
+  return addQuestions({ ...form, title: form.title?.trim() ? form.title : title, questions: kept }, questions)
+}
+
+/** Numbers of the questions whose right answer is not marked. */
+export function unmarkedQuestions(form) {
+  const unmarked = (q) =>
+    q.type === 'MULTIPLE_CHOICE'
+      ? !q.options.some((o) => o.correct)
+      : ['SINGLE_CHOICE', 'TRUE_FALSE'].includes(q.type) && q.correctIndex == null
+  return form.questions.flatMap((q, i) => (!isBlank(q) && unmarked(q) ? [i + 1] : []))
+}
+
 /** Draft → JSON part of the multipart request (client-only fields removed). */
 export function toForm(draft) {
   return {

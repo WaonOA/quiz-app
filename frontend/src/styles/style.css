@@ -1296,17 +1296,9 @@ progress { accent-color: var(--primary); }
 }
 
 /* ---------- Import from Word ---------- */
-.header-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
-.word-drop { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; margin-bottom: 20px; border: 2px dashed var(--border-strong); border-radius: var(--radius); text-align: center; cursor: pointer; }
+.word-questions { margin-bottom: 16px; }
+label.word-drop.word-drop { display: grid; justify-items: center; gap: 6px; padding: 24px 16px; margin: 12px 0; border: 2px dashed var(--border-strong); border-radius: var(--radius); text-align: center; cursor: pointer; }
 .word-drop:hover, .word-drop:focus-within { border-color: var(--primary); background: var(--primary-soft); }
-.word-help { margin-bottom: 24px; }
-.word-help summary { cursor: pointer; font-weight: 600; }
+.word-help summary { cursor: pointer; font-size: .9rem; }
 .word-help pre { margin: 12px 0 0; white-space: pre-wrap; font-size: .88rem; line-height: 1.5; }
-.found .section-title { align-items: center; }
-.found-list { list-style: none; margin: 0 0 16px; padding: 0; max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
-.found-list li + li { border-top: 1px solid var(--border); }
-.found-list label { display: flex; gap: 12px; padding: 12px 14px; cursor: pointer; }
-.found-list input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); }
-.found-item { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.found-options { display: flex; flex-wrap: wrap; gap: 2px 14px; }
-.found-right { color: var(--primary); font-weight: 600; }
+.word-result { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }

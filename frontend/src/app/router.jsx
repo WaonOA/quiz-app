@@ -22,7 +22,6 @@ import { StudentReportPage } from '../pages/StudentReportPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
 import { QuizTakePage } from '../pages/QuizTakePage'
 import { ErrorPage } from '../pages/ErrorPage'
-import { WordImportPage } from '../pages/WordImportPage'
 import { GuestOnly, RequireAuth, RequireRole } from '../routes/guards'
 
 export const routes = [
@@ -47,7 +46,6 @@ export const routes = [
           { path: 'profile', element: <ProfilePage /> },
           { path: 'classes', element: <ClassesPage /> },
           { path: 'quizzes/:id/cards', element: <FlashcardsPage /> },
-          { path: 'import', element: <WordImportPage /> },
           { path: 'sets', element: <CardSetsPage /> },
           { path: 'sets/new', element: <CardSetEditPage /> },
           { path: 'sets/:id', element: <CardSetPage /> },

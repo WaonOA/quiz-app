@@ -128,6 +128,16 @@ class WordImportTest {
     }
 
     @Test
+    void numberedTasksWithoutAQuestionMarkAreOpenQuestions() {
+        List<WordImportDto.Item> q = lines("1. Объясните, зачем нужен слой сервисов.", "Термины", "",
+                "2. Describe the life of a bean.", "", "3. Транзакцияны сипаттаңыз.", "", "4. Описание проекта.", "",
+                "5. List — упорядоченная коллекция", "", "Опишите себя.").questions();
+        assertThat(q).extracting(WordImportDto.Item::type).containsOnly(QuestionType.OPEN);
+        assertThat(q).extracting(WordImportDto.Item::text).containsExactly("Объясните, зачем нужен слой сервисов.",
+                "Describe the life of a bean.", "Транзакцияны сипаттаңыз.");
+    }
+
+    @Test
     void definitionsBecomeCardsAndQuestions() {
         WordImportDto result = lines("Глава 1. Основы",
                 "Компилятор — это программа, которая переводит код. Он работает быстро — и это хорошо.",

@@ -14,14 +14,9 @@ export function CardSetsPage() {
           <h1>{t('sets.title')}</h1>
           <p className="muted">{t('sets.subtitle')}</p>
         </div>
-        <div className="header-buttons">
-          <Link className="btn btn-secondary" to="/import">
-            {t('word.title')}
-          </Link>
-          <Link className="btn btn-primary" to="/sets/new">
-            {t('sets.create')}
-          </Link>
-        </div>
+        <Link className="btn btn-primary" to="/sets/new">
+          {t('sets.create')}
+        </Link>
       </div>
       {data?.length === 0 && (
         <div className="empty-state">
