@@ -1,6 +1,8 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { Layout } from '../layout/Layout'
 import { AuthPage } from '../pages/AuthPage'
+import { ClassesPage } from '../pages/ClassesPage'
+import { ClassPage } from '../pages/ClassPage'
 import { DashboardPage } from '../pages/DashboardPage'
 import { LiveHostPage } from '../pages/LiveHostPage'
 import { LivePlayerPage } from '../pages/LivePlayerPage'
@@ -31,11 +33,13 @@ export const routes = [
         children: [
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'profile', element: <ProfilePage /> },
+          { path: 'classes', element: <ClassesPage /> },
           {
             element: <RequireRole role="TEACHER" />,
             children: [
               { path: 'quizzes/new', element: <QuizBuilderPage /> },
               { path: 'quizzes/:id/edit', element: <QuizBuilderPage /> },
+              { path: 'classes/:id', element: <ClassPage /> },
               { path: 'statistics', element: <StatisticsPage /> },
               { path: 'statistics/attempts/:id', element: <StudentReportPage /> },
               { path: 'live/:id/host', element: <LiveHostPage /> },

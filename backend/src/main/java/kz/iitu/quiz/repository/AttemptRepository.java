@@ -1,5 +1,6 @@
 package kz.iitu.quiz.repository;
 
+import java.util.Collection;
 import kz.iitu.quiz.entity.Attempt;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,6 +45,15 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
             order by a.startedAt desc, a.id desc
             """)
     List<Attempt> findForQuiz(@Param("quizId") Long quizId, @Param("from") LocalDateTime from);
+
+    /** Completed attempts that may count for assignments; Live games do not. */
+    @Query("""
+            select a from Attempt a
+            join fetch a.student
+            where a.quiz.id in :quizIds and a.student.id in :studentIds and a.completed = true and a.live = false
+            """)
+    List<Attempt> findHomework(@Param("quizIds") Collection<Long> quizIds,
+                               @Param("studentIds") Collection<Long> studentIds);
 
     // ---- statistics aggregates ----
 

@@ -40,6 +40,7 @@ public class QuizService {
     private final AttemptAnswerRepository attemptAnswerRepository;
     private final LiveAnswerRepository liveAnswerRepository;
     private final AttemptRepository attemptRepository;
+    private final AssignmentRepository assignmentRepository;
     private final LiveSessionRepository liveSessionRepository;
     private final JoinCodeGenerator joinCodeGenerator;
     private final FileStorageService fileStorageService;
@@ -231,6 +232,7 @@ public class QuizService {
             throw new ConflictException("error.quiz.hasAttempts");
         }
         List<String> images = quiz.getQuestions().stream().map(Question::getImageUrl).filter(Objects::nonNull).toList();
+        assignmentRepository.deleteByQuizId(quizId);
         quizRepository.delete(quiz);
         deleteFilesAfterCommit(images);
     }

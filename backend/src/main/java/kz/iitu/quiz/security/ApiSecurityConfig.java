@@ -86,6 +86,12 @@ public class ApiSecurityConfig {
                         .requestMatchers("/api/v1/live/*/host").hasRole("TEACHER")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/quizzes/*").hasRole("TEACHER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/quizzes/*").hasRole("TEACHER")
+                        // classes: students list, join and leave them, everything else is the teacher's
+                        .requestMatchers(HttpMethod.POST, "/api/v1/classes/join").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/classes/*/membership").hasRole("STUDENT")
+                        .requestMatchers("/api/v1/assignments").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/classes").authenticated()
+                        .requestMatchers("/api/v1/classes", "/api/v1/classes/**").hasRole("TEACHER")
                         // student area
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/join").hasRole("STUDENT")
                         .requestMatchers("/api/v1/quizzes/*/take", "/api/v1/attempts", "/api/v1/attempts/**")

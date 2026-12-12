@@ -34,6 +34,7 @@ public class AttemptService {
     private final QuizRepository quizRepository;
     private final QuestionRepository questionRepository;
     private final UserRepository userRepository;
+    private final AssignmentRepository assignmentRepository;
     private final Clock clock;
 
     // ---------------------------------------------------------------- taking
@@ -55,7 +56,8 @@ public class AttemptService {
         if (attempt == null) {
             boolean allowed = quiz.isPublicQuiz()
                     || Objects.equals(quiz.getJoinCode(), code)
-                    || attemptRepository.existsByQuizIdAndStudentId(quizId, studentId);
+                    || attemptRepository.existsByQuizIdAndStudentId(quizId, studentId)
+                    || assignmentRepository.isOpenFor(quizId, studentId, now());
             if (!allowed) {
                 throw new AccessDeniedException("error.quiz.private");
             }

@@ -43,7 +43,7 @@ class AttemptServiceTest {
     @BeforeEach
     void setUp() {
         service = new AttemptService(attemptRepository, attemptAnswerRepository, quizRepository,
-                questionRepository, userRepository, CLOCK);
+                questionRepository, userRepository, mock(AssignmentRepository.class), CLOCK);
 
         quiz = new Quiz();
         quiz.setId(10L);
