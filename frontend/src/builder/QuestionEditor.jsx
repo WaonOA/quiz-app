@@ -1,9 +1,9 @@
 import { FieldError } from '../components/FieldError'
 import { useI18n } from '../i18n/I18nProvider'
 import { hasMarkers, MAX_OPTIONS, minOptions } from './quizFormState'
+import { QUESTION_TYPES } from './questionTypes'
 
 const LETTERS = 'ABCDEF'
-const TYPES = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'FILL_BLANK', 'ORDERING', 'MATCHING', 'OPEN', 'POLL']
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const HINTS = {
@@ -65,7 +65,7 @@ export function QuestionEditor({ question: q, index: i, errors, imageError, onIm
             value={q.type}
             onChange={(e) => actions.changeType(e.target.value)}
           >
-            {TYPES.map((type) => (
+            {QUESTION_TYPES.map((type) => (
               <option key={type} value={type}>
                 {t(`enum.questionType.${type}`)}
               </option>

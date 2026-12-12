@@ -1,5 +1,6 @@
 package kz.iitu.quiz.service;
 
+import kz.iitu.quiz.dto.BankQuestionDto;
 import kz.iitu.quiz.dto.AnswerOptionForm;
 import kz.iitu.quiz.dto.CatalogPage;
 import kz.iitu.quiz.dto.QuestionForm;
@@ -52,6 +53,8 @@ public class QuizService {
     }
 
     public static final int CATALOG_MAX_PAGE_SIZE = 50;
+    /** Questions shown by one search in the question bank. */
+    static final int BANK_SIZE = 30;
 
     /** One page of published public quizzes, optionally filtered by category and a search text. */
     public CatalogPage catalog(Long categoryId, String query, int page, int size) {
@@ -92,28 +95,48 @@ public class QuizService {
         form.setShuffleQuestions(quiz.isShuffleQuestions());
         form.setMaxAttempts(quiz.getMaxAttempts());
         for (Question question : questionRepository.findWithOptionsByQuizId(quizId)) {
-            QuestionForm qf = new QuestionForm();
-            qf.setId(question.getId());
-            qf.setType(question.getType());
-            qf.setText(question.getText());
-            qf.setExplanation(question.getExplanation());
-            qf.setTimeLimitSeconds(question.getTimeLimitSeconds());
-            qf.setImageUrl(question.getImageUrl());
-            List<AnswerOption> options = question.getOptions();
-            for (int i = 0; i < options.size(); i++) {
-                AnswerOption option = options.get(i);
-                qf.getOptions().add(new AnswerOptionForm(option.getId(), option.getText(), option.getMatchText(),
-                        option.isCorrect()));
-                if (option.isCorrect() && qf.getCorrectIndex() == null) {
-                    qf.setCorrectIndex(i);
-                }
-            }
-            while (qf.getOptions().size() < QuestionForm.minOptions(qf.getType())) {
-                qf.getOptions().add(new AnswerOptionForm());
-            }
-            form.getQuestions().add(qf);
+            form.getQuestions().add(questionForm(question));
         }
         return form;
+    }
+
+    private static QuestionForm questionForm(Question question) {
+        QuestionForm qf = new QuestionForm();
+        qf.setId(question.getId());
+        qf.setType(question.getType());
+        qf.setText(question.getText());
+        qf.setExplanation(question.getExplanation());
+        qf.setTimeLimitSeconds(question.getTimeLimitSeconds());
+        qf.setImageUrl(question.getImageUrl());
+        List<AnswerOption> options = question.getOptions();
+        for (int i = 0; i < options.size(); i++) {
+            AnswerOption option = options.get(i);
+            qf.getOptions().add(new AnswerOptionForm(option.getId(), option.getText(), option.getMatchText(),
+                    option.isCorrect()));
+            if (option.isCorrect() && qf.getCorrectIndex() == null) {
+                qf.setCorrectIndex(i);
+            }
+        }
+        while (qf.getOptions().size() < QuestionForm.minOptions(qf.getType())) {
+            qf.getOptions().add(new AnswerOptionForm());
+        }
+        return qf;
+    }
+
+    /** Questions the teacher can reuse: own ones and those of published public quizzes, newest first. */
+    public List<BankQuestionDto> questionBank(Long teacherId, String query, boolean own) {
+        String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT).replaceAll("[%_]", "");
+        return questionRepository.findBank(teacherId, own, "%" + needle + "%", PageRequest.of(0, BANK_SIZE)).stream()
+                .map(question -> {
+                    QuestionForm form = questionForm(question);
+                    form.setId(null);
+                    form.getOptions().forEach(o -> o.setId(null));
+                    form.setSourceId(question.getId());
+                    User author = question.getQuiz().getAuthor();
+                    return new BankQuestionDto(question.getId(), question.getQuiz().getTitle(), author.getFullName(),
+                            author.getId().equals(teacherId), form);
+                })
+                .toList();
     }
 
     /** Finds a published quiz by its 6-digit join code. */
@@ -324,12 +347,28 @@ public class QuizService {
                 question.setImageUrl(url);
             } else if (qf.isRemoveImage()) {
                 question.setImageUrl(null);
+            } else if (question.getId() == null && qf.getSourceId() != null) {
+                String copy = copyBankImage(qf.getSourceId(), quiz.getAuthor().getId());
+                if (copy != null) {
+                    storedNow.add(copy);
+                    question.setImageUrl(copy);
+                }
             }
             if (oldImage != null && !oldImage.equals(question.getImageUrl())) {
                 deleteAfterCommit.add(oldImage);
             }
         }
         deleteFilesAfterCommit(deleteAfterCommit);
+    }
+
+    /** A copy of the bank question's picture, or null if it has none or the teacher may not use the question. */
+    private String copyBankImage(Long sourceId, Long teacherId) {
+        return questionRepository.findById(sourceId)
+                .filter(q -> q.getImageUrl() != null)
+                .filter(q -> q.getQuiz().getAuthor().getId().equals(teacherId)
+                        || (q.getQuiz().isPublished() && q.getQuiz().isPublicQuiz()))
+                .map(q -> fileStorageService.copy(q.getImageUrl()))
+                .orElse(null);
     }
 
     private void applyOptions(Question question, QuestionForm qf) {

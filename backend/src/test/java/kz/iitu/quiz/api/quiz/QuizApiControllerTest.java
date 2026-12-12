@@ -384,4 +384,43 @@ class QuizApiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].explanation").value("Because A is first"));
     }
+
+    @Test
+    void theBankHasOwnAndPublicQuestionsButNotPrivateOnes() throws Exception {
+        String author = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String open = quizJson(categoryId(author), 1).replace("Question 0", "Bankable openly");
+        String hidden = quizJson(categoryId(author), 1).replace("Question 0", "Bankable secret")
+                .replace("\"publicQuiz\":true", "\"publicQuiz\":false");
+        for (String json : java.util.List.of(open, hidden)) {
+            mvc.perform(multipart("/api/v1/quizzes").file(quizPart(json))
+                            .file(new MockMultipartFile("image-0", "a.png", "image/png", ApiTestSupport.png()))
+                            .param("publish", "true").header("Authorization", author)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/v1/questions").param("q", "BANKABLE").header("Authorization", author))
+                .andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].own").value(true));
+
+        String other = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        String body = mvc.perform(get("/api/v1/questions").param("q", "bankable").header("Authorization", other))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].question.text").value("Bankable openly"))
+                .andExpect(jsonPath("$[0].question.correctIndex").value(0))
+                .andExpect(jsonPath("$[0].question.id").isEmpty())
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/v1/questions").param("own", "true").header("Authorization", other))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/v1/questions").header("Authorization", ApiTestSupport.registerBearer(mvc, "STUDENT")))
+                .andExpect(status().isForbidden());
+
+        // A question taken from the bank gets its own copy of the picture.
+        int sourceId = JsonPath.read(body, "$[0].id");
+        String image = JsonPath.read(body, "$[0].question.imageUrl");
+        String reuse = quizJson(categoryId(other), 1).replace("\"timeLimitSeconds\":30",
+                "\"timeLimitSeconds\":30,\"sourceId\":" + sourceId);
+        int id = JsonPath.read(mvc.perform(multipart("/api/v1/quizzes").file(quizPart(reuse))
+                        .header("Authorization", other)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        mvc.perform(get("/api/v1/quizzes/" + id + "/edit").header("Authorization", other))
+                .andExpect(jsonPath("$.form.questions[0].imageUrl").value(org.hamcrest.Matchers.startsWith("/uploads/")))
+                .andExpect(jsonPath("$.form.questions[0].imageUrl").value(org.hamcrest.Matchers.not(image)));
+    }
 }

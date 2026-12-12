@@ -311,3 +311,41 @@ test('a matching question is sent with both sides of its pairs and no correct ma
   expect(quiz.questions[0].options.map((o) => o.matchText)).toEqual(pairs.map((_, i) => `p${i}`))
   expect(quiz.questions[1]).toMatchObject({ type: 'OPEN', options: [] })
 })
+
+test('questions come from the bank and from pasted cells', async () => {
+  newQuiz()
+  let quiz = null
+  const options = ['x', 'y'].map((text, j) => ({ id: null, text, matchText: null, correct: j === 1 }))
+  const question = { id: null, sourceId: 90, type: 'SINGLE_CHOICE', text: 'From the bank', timeLimitSeconds: 20 }
+  server.use(
+    http.get('/api/v1/questions', () =>
+      HttpResponse.json([
+        {
+          id: 90,
+          quizTitle: 'Old quiz',
+          authorName: 'Someone',
+          own: false,
+          question: { ...question, correctIndex: 1, imageUrl: null, options },
+        },
+      ]),
+    ),
+    http.post('/api/v1/quizzes', async ({ request }) => {
+      quiz = JSON.parse(await (await request.formData()).get('quiz').text())
+      return HttpResponse.json({ id: 11, joinCode: '555555', status: 'DRAFT' })
+    }),
+  )
+  renderApp('/quizzes/new')
+  await fillValidQuiz()
+  const before = blocks().length
+  await userEvent.click(screen.getByText('From the question bank'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Add' }))
+  await userEvent.click(screen.getByText('From a table'))
+  await userEvent.click(screen.getByLabelText('Cells from a table'))
+  await userEvent.paste('Question\tType\t1\t2\t3\t4\t5\t6\tCorrect\n2+2\t\t3\t4\t\t\t\t\t2')
+  await userEvent.click(screen.getByRole('button', { name: 'Add questions' }))
+  expect(blocks()).toHaveLength(before + 2)
+  await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(quiz).not.toBeNull())
+  expect(quiz.questions.at(-2)).toMatchObject({ id: null, sourceId: 90, text: 'From the bank', correctIndex: 1 })
+  expect(quiz.questions.at(-1)).toMatchObject({ text: '2+2', correctIndex: 1, sourceId: null })
+})

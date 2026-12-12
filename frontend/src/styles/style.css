@@ -1146,3 +1146,10 @@ h1, h2, h3, .question-text, .live-question-text { overflow-wrap: anywhere; }
 .assignment-results { margin-bottom: 12px; }
 .assignment-results summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; cursor: pointer; }
 .assignment-results[open] summary { margin-bottom: 12px; }
+
+/* ---------- Question bank and import ---------- */
+.add-questions { margin-top: 16px; display: grid; gap: 12px; }
+.bank-list { list-style: none; margin: 12px 0 0; padding: 0; max-height: 420px; overflow: auto; }
+.bank-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.bank-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.bank-filters .input { flex: 1; min-width: 200px; }

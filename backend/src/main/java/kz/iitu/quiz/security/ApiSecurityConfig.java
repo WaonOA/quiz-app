@@ -77,6 +77,7 @@ public class ApiSecurityConfig {
                         // teacher area
                         .requestMatchers("/api/v1/quizzes/mine", "/api/v1/quizzes/new-form", "/api/v1/quizzes/*/edit")
                         .hasRole("TEACHER")
+                        .requestMatchers("/api/v1/questions").hasRole("TEACHER")
                         .requestMatchers("/api/v1/statistics", "/api/v1/statistics/**").hasRole("TEACHER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes").hasRole("TEACHER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/quizzes/*/copy").hasRole("TEACHER")

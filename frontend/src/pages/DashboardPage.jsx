@@ -1,10 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
 import { CodeInput } from '../components/CodeInput'
 import { QuizCard } from '../components/QuizCard'
+import { useDebounced } from '../hooks/useDebounced'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../utils/category'
 
@@ -203,16 +204,6 @@ function MyQuizzes() {
 }
 
 const CATALOG_PAGE_SIZE = 12
-
-/** `value`, once it has stopped changing for `delay` ms (so typing does not send a request per key). */
-function useDebounced(value, delay) {
-  const [settled, setSettled] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay)
-    return () => clearTimeout(timer)
-  }, [value, delay])
-  return settled
-}
 
 function Catalog({ isStudent }) {
   const { t, has } = useI18n()

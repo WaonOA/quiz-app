@@ -31,15 +31,24 @@ export function toDraft(form) {
   return {
     ...form,
     description: form.description ?? '',
-    questions: (form.questions ?? []).map((q) => ({
-      ...q,
-      text: q.text ?? '',
-      explanation: q.explanation ?? '',
-      removeImage: false,
-      options: q.options.map((o) => ({ ...o, text: o.text ?? '', matchText: o.matchText ?? '' })),
-      key: key(),
-    })),
+    questions: (form.questions ?? []).map(toDraftQuestion),
   }
+}
+
+function toDraftQuestion(q) {
+  return {
+    ...q,
+    text: q.text ?? '',
+    explanation: q.explanation ?? '',
+    removeImage: false,
+    options: q.options.map((o) => ({ ...o, text: o.text ?? '', matchText: o.matchText ?? '' })),
+    key: key(),
+  }
+}
+
+/** Appends ready questions (from the bank or a table). */
+export function addQuestions(form, questions) {
+  return { ...form, questions: [...form.questions, ...questions.map(toDraftQuestion)] }
 }
 
 /** Draft → JSON part of the multipart request (client-only fields removed). */
@@ -61,6 +70,7 @@ export function toForm(draft) {
       })),
       imageUrl: q.imageUrl ?? null,
       removeImage: q.removeImage,
+      sourceId: q.sourceId ?? null,
     })),
   }
 }

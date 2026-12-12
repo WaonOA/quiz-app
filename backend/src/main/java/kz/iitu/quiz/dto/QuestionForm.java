@@ -55,6 +55,9 @@ public class QuestionForm {
 
     private boolean removeImage;
 
+    /** For a question taken from the bank: the question whose picture is copied. */
+    private Long sourceId;
+
     public boolean isMultiple() {
         return type == QuestionType.MULTIPLE_CHOICE;
     }

@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { saveQuiz } from '../api/saveQuiz'
 import { QuestionEditor } from '../builder/QuestionEditor'
 import * as S from '../builder/quizFormState'
+import { AddQuestions } from '../builder/AddQuestions'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
@@ -282,6 +283,7 @@ function Builder({ quizId, quiz, initial }) {
             >
               + {t('quiz.builder.addQuestion')}
             </button>
+            <AddQuestions onAdd={(questions) => setForm((f) => S.addQuestions(f, questions))} />
           </div>
         </div>
 
