@@ -7,5 +7,6 @@ import jakarta.validation.constraints.Size;
 public record GuestRequest(String pin,
                            @NotBlank(message = "{validation.nickname.required}")
                            @Size(max = 30, message = "{validation.nickname.tooLong}") String nickname,
+                           String avatar,
                            String language) {
 }

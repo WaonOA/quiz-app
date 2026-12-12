@@ -9,5 +9,6 @@ public record PersonalResult(Long questionId,
                              int points,
                              int score,
                              int place,
-                             int participants) {
+                             int participants,
+                             int streak) {
 }

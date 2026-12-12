@@ -59,6 +59,14 @@ public class LiveParticipant {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean questionClosed;
 
+    /** Correct answers in a row. */
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private int streak;
+
+    /** Index of the question each booster was used on; null = still available. */
+    private Integer doubleIndex;
+    private Integer fiftyIndex;
+
     public LiveParticipant(LiveSession session, User student, String nickname, LocalDateTime joinedAt,
                            int firstQuestionIndex) {
         this.session = session;

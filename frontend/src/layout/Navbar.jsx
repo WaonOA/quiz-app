@@ -1,19 +1,10 @@
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
+import { Avatar } from '../components/Avatar'
 import { useI18n } from '../i18n/I18nProvider'
 import { LangSwitch } from './LangSwitch'
 
 const tabClass = ({ isActive }) => `nav-tab${isActive ? ' active' : ''}`
-
-/** "Aibergen Orazgali" → "AO" */
-export function initials(name) {
-  return (name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join('')
-}
 
 export function Navbar() {
   const { user, logout } = useAuth()
@@ -61,9 +52,7 @@ export function Navbar() {
           {user ? (
             <div className="nav-user">
               <Link className="nav-user-link" to="/profile" title={t('profile.title')}>
-                <span className="nav-avatar" aria-hidden="true">
-                  {initials(user.fullName)}
-                </span>
+                <Avatar avatar={user.avatar} name={user.fullName} className="nav-avatar" />
                 <div className="nav-user-info">
                   <div className="nav-user-name">{user.fullName}</div>
                   <div className="nav-user-role">{t(user.guest ? 'guest.role' : `enum.role.${user.role}`)}</div>

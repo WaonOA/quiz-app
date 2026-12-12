@@ -1,5 +1,6 @@
 package kz.iitu.quiz.controller;
 
+import kz.iitu.quiz.dto.live.BoostRequest;
 import kz.iitu.quiz.dto.live.StartRequest;
 import kz.iitu.quiz.config.AppUserDetails;
 import kz.iitu.quiz.dto.live.AnswerRequest;
@@ -38,7 +39,8 @@ public class LiveSocketController {
     @MessageMapping("/live/{id}/start")
     public void start(@DestinationVariable Long id, @Payload(required = false) StartRequest request,
                       Principal principal) {
-        live.startGame(id, user(principal).getId(), request != null && Boolean.TRUE.equals(request.selfPaced()));
+        live.startGame(id, user(principal).getId(), request != null && Boolean.TRUE.equals(request.selfPaced()),
+                request != null && Boolean.TRUE.equals(request.bonuses()));
     }
 
     @MessageMapping("/live/{id}/next")
@@ -69,6 +71,11 @@ public class LiveSocketController {
     @MessageMapping("/live/{id}/advance")
     public void advance(@DestinationVariable Long id, Principal principal) {
         live.advance(id, user(principal));
+    }
+
+    @MessageMapping("/live/{id}/boost")
+    public void boost(@DestinationVariable Long id, @Payload BoostRequest request, Principal principal) {
+        live.boost(id, user(principal), request.boost());
     }
 
     @MessageMapping("/live/{id}/sync")

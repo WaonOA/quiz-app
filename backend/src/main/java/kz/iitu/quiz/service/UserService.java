@@ -1,5 +1,6 @@
 package kz.iitu.quiz.service;
 
+import kz.iitu.quiz.entity.Avatars;
 import java.util.UUID;
 import kz.iitu.quiz.entity.Role;
 import kz.iitu.quiz.config.AppUserDetails;
@@ -54,10 +55,12 @@ public class UserService implements UserDetailsService {
 
     /** The email is not a real address and the password is not known to anyone: the account lives in its tokens. */
     @Transactional
-    public AppUserDetails registerGuest(String nickname, String language) {
+    public AppUserDetails registerGuest(String nickname, String avatar, String language) {
+        requireKnownAvatar(avatar);
         User user = new User(nickname.trim(), "guest-" + UUID.randomUUID() + "@guest.invalid",
                 passwordEncoder.encode(UUID.randomUUID().toString()), Role.STUDENT);
         user.setGuest(true);
+        user.setAvatar(avatar);
         user.setPreferredLanguage(SupportedLanguage.fromCode(language).map(SupportedLanguage::getCode).orElse(null));
         return new AppUserDetails(userRepository.save(user));
     }
@@ -85,6 +88,18 @@ public class UserService implements UserDetailsService {
     @Transactional
     public void changeName(Long userId, String fullName) {
         userRepository.findById(userId).ifPresent(user -> user.setFullName(fullName.trim()));
+    }
+
+    @Transactional
+    public void changeAvatar(Long userId, String avatar) {
+        requireKnownAvatar(avatar);
+        userRepository.findById(userId).ifPresent(user -> user.setAvatar(avatar));
+    }
+
+    private static void requireKnownAvatar(String avatar) {
+        if (avatar != null && !Avatars.ALL.contains(avatar)) {
+            throw new FormValidationException("avatar", "validation.avatar.unknown");
+        }
     }
 
     /** 400 on {@code currentPassword} when it does not match the saved one. */

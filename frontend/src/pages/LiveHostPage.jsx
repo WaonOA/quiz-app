@@ -1,10 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { useReducer, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
+import { Avatar } from '../components/Avatar'
 import { useI18n } from '../i18n/I18nProvider'
 import { hostReducer, initialHost } from '../live/hostReducer'
-import { ConnectionBadge, counterText, Leaderboard, Podium, useOptionText, useToast } from '../live/LiveParts'
+import {
+  ConnectionBadge,
+  counterText,
+  Leaderboard,
+  Podium,
+  SoundButton,
+  useOptionText,
+  useTicking,
+  useToast,
+} from '../live/LiveParts'
+import { play } from '../live/sound'
 import { useLiveCountdown } from '../live/useLiveCountdown'
 import { useLiveSocket } from '../live/useLiveSocket'
 import { isTextType } from '../utils/answers'
@@ -53,9 +64,15 @@ function HostGame({ info }) {
   }
 
   const [selfPaced, setSelfPaced] = useState(false)
+  const [bonuses, setBonuses] = useState(true)
   const joinLink = `${window.location.origin}/join?pin=${info.pin}`
   const { left, total } = useLiveCountdown(s.screen === 'QUESTION' ? s.question : null)
   const q = s.question
+  useTicking(left, s.screen === 'QUESTION')
+  const sound = { QUESTION: 'start', REVEAL: 'reveal', FINISHED: 'finish' }[s.screen]
+  useEffect(() => {
+    if (sound) play(sound)
+  }, [sound, q?.questionId])
   const endButton = (
     <button type="button" className="btn btn-secondary" onClick={end}>
       {t('live.host.end')}
@@ -70,7 +87,10 @@ function HostGame({ info }) {
           <strong>{info.quizTitle}</strong>
           <span className="muted small">{tp('plural.questions', info.totalQuestions)}</span>
         </div>
-        <ConnectionBadge status={status} />
+        <div className="row">
+          <SoundButton />
+          <ConnectionBadge status={status} />
+        </div>
       </div>
 
       {s.screen === 'LOBBY' && (
@@ -94,7 +114,7 @@ function HostGame({ info }) {
                 type="button"
                 className="btn btn-primary"
                 disabled={s.lobby.count === 0 || s.busy}
-                onClick={() => command('start', { selfPaced })}
+                onClick={() => command('start', { selfPaced, bonuses })}
               >
                 {t('live.host.start')}
               </button>
@@ -107,10 +127,17 @@ function HostGame({ info }) {
               {t('live.host.selfPaced')} <span className="muted small">{t('live.host.selfPaced.hint')}</span>
             </span>
           </label>
+          <label className="toggle live-mode">
+            <input type="checkbox" checked={bonuses} onChange={(e) => setBonuses(e.target.checked)} />
+            <span className="toggle-track" />
+            <span>
+              {t('live.host.bonuses')} <span className="muted small">{t('live.host.bonuses.hint')}</span>
+            </span>
+          </label>
           <ul className="player-list" aria-live="polite">
             {s.lobby.participants.map((p) => (
               <li key={p.id} className="player-chip enter">
-                {p.nickname}
+                <Avatar avatar={p.avatar} name={p.nickname} /> {p.nickname}
               </li>
             ))}
           </ul>
@@ -175,6 +202,7 @@ function HostGame({ info }) {
             {s.pace.entries.map((p) => (
               <li key={p.participantId} className="board-row">
                 <span className={`place${p.place <= 3 ? ' top' : ''}`}>{p.place}</span>
+                <Avatar avatar={p.avatar} name={p.nickname} />
                 <span className="board-name">{p.nickname}</span>
                 <progress max={s.pace.total} value={p.passed} aria-label={p.nickname} />
                 <span className="muted small">

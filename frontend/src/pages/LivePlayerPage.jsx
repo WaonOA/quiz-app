@@ -1,11 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
+import { Avatar } from '../components/Avatar'
 import { TextAnswer } from '../components/TextAnswer'
 import { useI18n } from '../i18n/I18nProvider'
-import { ConnectionBadge, counterText, Podium, useOptionText, useToast } from '../live/LiveParts'
+import {
+  ConnectionBadge,
+  counterText,
+  Podium,
+  SoundButton,
+  useOptionText,
+  useTicking,
+  useToast,
+} from '../live/LiveParts'
+import { play } from '../live/sound'
 
 import { initialPlayer, playerReducer } from '../live/playerReducer'
 import { useLiveCountdown } from '../live/useLiveCountdown'
@@ -46,6 +56,7 @@ function PlayerGame({ info }) {
       [topic('finished')]: (finished) => dispatch({ type: 'finished', finished }),
       '/user/queue/live/question': (question) => dispatch({ type: 'ownQuestion', question }),
       '/user/queue/live/reveal': (reveal) => dispatch({ type: 'reveal', reveal }),
+      '/user/queue/live/boosts': (boosts) => dispatch({ type: 'boosts', boosts }),
       '/user/queue/live/state': (state) => dispatch({ type: 'state', state }),
       '/user/queue/live/answer-ack': (ack) => dispatch({ type: 'ack', ack }),
       '/user/queue/live/result': (personal) => dispatch({ type: 'personal', personal }),
@@ -65,6 +76,20 @@ function PlayerGame({ info }) {
     if (stateRef.current.selfPaced && !stateRef.current.answered) send(`/app/live/${id}/advance`)
     dispatch({ type: 'timeUp' })
   })
+
+  useTicking(left, s.screen === 'QUESTION' && !s.answered)
+  const outcome = s.personal?.graded === false || s.personal?.eligible === false ? null : s.personal
+  useEffect(() => {
+    if (outcome) play(outcome.correct ? 'correct' : 'wrong')
+  }, [outcome])
+  const over = s.screen === 'FINISHED' || s.screen === 'DONE'
+  useEffect(() => {
+    if (over) play('finish')
+  }, [over])
+
+  function boost(name) {
+    if (!send(`/app/live/${id}/boost`, { boost: name })) toast.show(t('live.js.notConnected'), true)
+  }
 
   function advance() {
     if (!send(`/app/live/${id}/advance`)) toast.show(t('live.js.notConnected'), true)
@@ -89,6 +114,8 @@ function PlayerGame({ info }) {
   const locked = s.answered || s.timeUp
   const multiple = q?.type === 'MULTIPLE_CHOICE'
   const warning = left <= 5000
+  const boosted = s.boosts && s.boosts.questionId === q?.questionId ? s.boosts : null
+  const hidden = boosted?.hiddenOptionIds ?? []
 
   // Final screen: own place from the personal message, or found in the leaderboard by name.
   const mine =
@@ -134,7 +161,10 @@ function PlayerGame({ info }) {
           <span className="tag tag-live">{t('common.live')}</span>
           <strong>{info.quizTitle}</strong>
         </div>
-        <ConnectionBadge status={status} />
+        <div className="row">
+          <SoundButton />
+          <ConnectionBadge status={status} />
+        </div>
       </div>
 
       {s.screen === 'LOBBY' && (
@@ -151,7 +181,7 @@ function PlayerGame({ info }) {
           <ul className="player-list" aria-live="polite">
             {s.lobby.participants.map((pl) => (
               <li key={pl.id} className={`player-chip${pl.nickname === me ? ' me' : ''}`}>
-                {pl.nickname}
+                <Avatar avatar={pl.avatar} name={pl.nickname} /> {pl.nickname}
               </li>
             ))}
           </ul>
@@ -186,6 +216,9 @@ function PlayerGame({ info }) {
           </div>
           {q.imageUrl && <img className="question-image" src={q.imageUrl} alt={t('quiz.take.imageAlt')} />}
           <h2 className="live-question-text">{q.text}</h2>
+          {s.boosts && (
+            <Boosters q={q} boosts={s.boosts} active={!!boosted?.activeDouble} locked={locked} onUse={boost} />
+          )}
           {multiple && <p className="muted select-hint">{t('quiz.take.selectAll')}</p>}
           {isTextType(q.type) && (
             <LiveTextAnswer key={q.questionId} q={q} locked={locked} onSubmit={(texts) => sendAnswer({ texts })} />
@@ -198,9 +231,9 @@ function PlayerGame({ info }) {
                   <button
                     key={o.id}
                     type="button"
-                    className={`live-choice${selected ? ' selected' : ''}`}
+                    className={`live-choice${selected ? ' selected' : ''}${hidden.includes(o.id) ? ' removed' : ''}`}
                     aria-pressed={multiple ? selected : undefined}
-                    disabled={locked}
+                    disabled={locked || hidden.includes(o.id)}
                     onClick={() => choose(o.id)}
                   >
                     {q.type !== 'TRUE_FALSE' && <span className="letter">{o.letter}</span>}
@@ -235,6 +268,7 @@ function PlayerGame({ info }) {
             {badge.text}
           </div>
           <p className="big-hint">{badge.hint}</p>
+          {p?.streak > 1 && <p className="streak">🔥 {t('live.player.streak', p.streak)}</p>}
           <div className="stat-grid">
             <div className="stat-block">
               <div className="stat-label">{t('live.player.yourScore')}</div>
@@ -308,6 +342,33 @@ function PlayerGame({ info }) {
       )}
       {toast.node}
     </main>
+  )
+}
+
+/** Each booster works once per game; the server decides whether it fits the question. */
+function Boosters({ q, boosts, active, locked, onUse }) {
+  const { t } = useI18n()
+  const graded = q.type !== 'OPEN' && q.type !== 'POLL'
+  const options = (q.type === 'SINGLE_CHOICE' || q.type === 'MULTIPLE_CHOICE') && q.options.length > 2
+  return (
+    <div className="boosters">
+      <button
+        type="button"
+        className={`btn btn-secondary btn-sm${active ? ' active' : ''}`}
+        disabled={locked || boosts.doubleUsed || !graded}
+        onClick={() => onUse('DOUBLE')}
+      >
+        ✨ {t('live.boost.double')}
+      </button>
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm"
+        disabled={locked || boosts.fiftyUsed || !options}
+        onClick={() => onUse('FIFTY')}
+      >
+        ✂️ {t('live.boost.fifty')}
+      </button>
+    </div>
   )
 }
 

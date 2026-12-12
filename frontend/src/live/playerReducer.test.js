@@ -108,3 +108,11 @@ test('at own pace the player gets questions personally and keeps the mode after 
   })
   expect(s).toMatchObject({ screen: 'DONE', personalFinal: { score: 900 } })
 })
+
+test('options hidden by 50/50 are dropped from the selection', () => {
+  let s = playerReducer(initialPlayer, { type: 'question', question: question({ type: 'MULTIPLE_CHOICE' }) })
+  s = playerReducer(s, { type: 'choose', optionId: 1 })
+  s = playerReducer(s, { type: 'choose', optionId: 2 })
+  s = playerReducer(s, { type: 'boosts', boosts: { fiftyUsed: true, questionId: 11, hiddenOptionIds: [2] } })
+  expect(s.selected).toEqual([1])
+})

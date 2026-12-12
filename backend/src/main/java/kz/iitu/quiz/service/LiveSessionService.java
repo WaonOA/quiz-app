@@ -55,6 +55,10 @@ public class LiveSessionService {
     /** A player's own question and its solution in a self-paced game (otherwise they go to everyone). */
     static final String QUESTION = "question";
     static final String REVEAL = "reveal";
+    static final String BOOSTS = "boosts";
+    /** Extra points for the 2nd, 3rd… correct answer in a row, up to the maximum. */
+    static final int STREAK_STEP = 50;
+    static final int STREAK_MAX = 200;
     /** The client's countdown may end slightly earlier than the server's. */
     static final long EARLY_CLOSE_MS = 250;
 
@@ -196,7 +200,7 @@ public class LiveSessionService {
     }
 
     /** Host: LOBBY → first question, for everyone at once or at each player's own pace. */
-    public void startGame(Long sessionId, Long hostId, boolean selfPaced) {
+    public void startGame(Long sessionId, Long hostId, boolean selfPaced, boolean bonuses) {
         locked(sessionId, out -> {
             LiveSession session = load(sessionId);
             requireHost(session, hostId);
@@ -205,6 +209,11 @@ public class LiveSessionService {
             }
             if (participantRepository.countEligible(sessionId, 0) == 0) {
                 throw new LiveException("live.error.noPlayers");
+            }
+            session.setBonuses(bonuses);
+            if (bonuses) {
+                participantRepository.findBySessionIdWithStudent(sessionId).forEach(p ->
+                        out.toUser(p.getStudent().getEmail(), BOOSTS, boosts(session, p, questions(session))));
             }
             if (selfPaced) {
                 startPaced(session, out);
@@ -312,6 +321,13 @@ public class LiveSessionService {
                 throw new LiveException("live.error.noSelection");
             }
             int points = given.correct() ? points(responseMs, limitMs) : 0;
+            if (question.getType().isGraded()) {
+                participant.setStreak(given.correct() ? participant.getStreak() + 1 : 0);
+            }
+            if (session.isBonuses() && given.correct()) {
+                boolean doubled = Objects.equals(participant.getDoubleIndex(), index);
+                points = (doubled ? points * 2 : points) + streakBonus(participant.getStreak());
+            }
             LiveAnswer answer = new LiveAnswer(participant, question, given.selected(), given.text(),
                     given.correct(), responseMs, points);
             answerRepository.save(answer);
@@ -330,6 +346,65 @@ public class LiveSessionService {
             }
             return null;
         });
+    }
+
+    /** A player uses a booster on the question they are answering; each one works once per game. */
+    public void boost(Long sessionId, AppUserDetails user, Boost boost) {
+        requireStudent(user);
+        locked(sessionId, out -> {
+            LiveSession session = load(sessionId);
+            LiveParticipant p = participantRepository.findBySessionIdAndStudentId(sessionId, user.getId())
+                    .orElseThrow(() -> new AccessDeniedException("live.error.notJoined"));
+            List<Question> questions = questions(session);
+            int index = session.isSelfPaced() ? p.getCurrentIndex() : session.getCurrentQuestionIndex();
+            if (session.getStatus() != LiveStatus.QUESTION || index >= questions.size() || p.isQuestionClosed()
+                    || p.getFirstQuestionIndex() > index
+                    || answerRepository.existsByParticipantIdAndQuestionId(p.getId(), questions.get(index).getId())) {
+                throw new LiveException("live.error.answersClosed");
+            }
+            Question question = questions.get(index);
+            boolean used = boost == Boost.DOUBLE ? p.getDoubleIndex() != null : p.getFiftyIndex() != null;
+            boolean fits = boost == Boost.DOUBLE ? question.getType().isGraded()
+                    : boost == Boost.FIFTY && !hidden(question, p).isEmpty();
+            if (!session.isBonuses() || used || !fits) {
+                throw new LiveException("live.error.boostUnavailable");
+            }
+            if (boost == Boost.DOUBLE) {
+                p.setDoubleIndex(index);
+            } else {
+                p.setFiftyIndex(index);
+            }
+            out.toUser(user.getUsername(), BOOSTS, boosts(session, p, questions));
+            return null;
+        });
+    }
+
+    /** Null when the game is played without bonuses. */
+    private static BoostState boosts(LiveSession session, LiveParticipant p, List<Question> questions) {
+        if (!session.isBonuses()) {
+            return null;
+        }
+        int index = session.isSelfPaced() ? p.getCurrentIndex() : session.getCurrentQuestionIndex();
+        Question question = index >= 0 && index < questions.size() ? questions.get(index) : null;
+        return new BoostState(p.getDoubleIndex() != null, p.getFiftyIndex() != null,
+                question == null ? null : question.getId(),
+                question != null && Objects.equals(p.getDoubleIndex(), index),
+                question != null && Objects.equals(p.getFiftyIndex(), index) ? hidden(question, p) : List.of());
+    }
+
+    /** Half of the wrong options, the same ones every time for this player and question. */
+    private static List<Long> hidden(Question question, LiveParticipant p) {
+        if (question.getType() != QuestionType.SINGLE_CHOICE && question.getType() != QuestionType.MULTIPLE_CHOICE) {
+            return List.of();
+        }
+        List<Long> wrong = new ArrayList<>(question.getOptions().stream()
+                .filter(o -> !o.isCorrect()).map(AnswerOption::getId).toList());
+        Collections.shuffle(wrong, new Random(p.getId() * 31 + question.getId()));
+        return List.copyOf(wrong.subList(0, wrong.size() / 2));
+    }
+
+    static int streakBonus(int streak) {
+        return Math.max(0, Math.min((streak - 1) * STREAK_STEP, STREAK_MAX));
     }
 
     /**
@@ -433,6 +508,9 @@ public class LiveSessionService {
         int index = p.getCurrentIndex();
         Question question = questions.get(index);
         p.setQuestionClosed(true);
+        if (answer == null && question.getType().isGraded()) {
+            p.setStreak(0);
+        }
         List<LiveParticipant> ranked = rank(participantRepository.findBySessionIdWithStudent(session.getId()));
         String username = p.getStudent().getEmail();
         out.toUser(username, REVEAL, revealMessage(question, index, questions.size(),
@@ -469,6 +547,9 @@ public class LiveSessionService {
         Map<Long, LiveAnswer> byParticipant = answers.stream()
                 .collect(Collectors.toMap(a -> a.getParticipant().getId(), a -> a, (a, b) -> a));
         for (LiveParticipant p : ranked) {
+            if (question.getType().isGraded() && !byParticipant.containsKey(p.getId())) {
+                p.setStreak(0);
+            }
             out.toUser(p.getStudent().getEmail(), RESULT,
                     personalResult(question, index, p, byParticipant.get(p.getId()), p.getCurrentRank(), ranked.size()));
         }
@@ -596,7 +677,8 @@ public class LiveSessionService {
             LiveParticipant p = ranked.get(i);
             int place = i + 1;
             int change = p.getPreviousRank() == 0 ? 0 : p.getPreviousRank() - place;
-            entries.add(new LeaderboardEntry(p.getId(), place, p.getNickname(), p.getScore(), change));
+            entries.add(new LeaderboardEntry(p.getId(), place, p.getNickname(), p.getStudent().getAvatar(),
+                    p.getScore(), change));
         }
         return entries;
     }
@@ -652,7 +734,8 @@ public class LiveSessionService {
         }
         return new LiveState(host ? "HOST" : "PLAYER", status.name(), session.getId(), session.getQuiz().getTitle(),
                 session.getPin(), questions.size(), index, me != null, lobby(session.getId()), question, eligible,
-                answered, progress, reveal, personal, finished, personalFinal, session.isSelfPaced(), null);
+                answered, progress, reveal, personal, finished, personalFinal, session.isSelfPaced(), null,
+                me == null ? null : boosts(session, me, questions));
     }
 
     /** A running self-paced game; {@code me} is null for the host. */
@@ -685,7 +768,8 @@ public class LiveSessionService {
         }
         return new LiveState(me == null ? "HOST" : "PLAYER", status, id, session.getQuiz().getTitle(), session.getPin(),
                 total, index, me != null, lobby(id), question, me != null, me != null && me.isQuestionClosed(), null,
-                reveal, personal, null, personalFinal, true, me == null ? pace(session, total) : null);
+                reveal, personal, null, personalFinal, true, me == null ? pace(session, total) : null,
+                me == null ? null : boosts(session, me, questions));
     }
 
     private PaceMessage pace(LiveSession session, int total) {
@@ -693,7 +777,8 @@ public class LiveSessionService {
         List<PaceMessage.Entry> entries = new ArrayList<>();
         for (LiveParticipant p : ranked) {
             int passed = Math.min(total, p.getCurrentIndex() + (p.isQuestionClosed() ? 1 : 0));
-            entries.add(new PaceMessage.Entry(p.getId(), entries.size() + 1, p.getNickname(), p.getScore(), passed));
+            entries.add(new PaceMessage.Entry(p.getId(), entries.size() + 1, p.getNickname(),
+                    p.getStudent().getAvatar(), p.getScore(), passed));
         }
         int finished = (int) entries.stream().filter(e -> e.passed() >= total).count();
         return new PaceMessage(total, finished, entries);
@@ -701,7 +786,7 @@ public class LiveSessionService {
 
     private LobbyMessage lobby(Long sessionId) {
         List<ParticipantDto> participants = participantRepository.findBySessionIdWithStudent(sessionId).stream()
-                .map(p -> new ParticipantDto(p.getId(), p.getNickname()))
+                .map(p -> new ParticipantDto(p.getId(), p.getNickname(), p.getStudent().getAvatar()))
                 .toList();
         return new LobbyMessage(participants.size(), participants);
     }
@@ -737,7 +822,7 @@ public class LiveSessionService {
                                           int place, int participants) {
         return new PersonalResult(q.getId(), p.getFirstQuestionIndex() <= index, answer != null, q.getType().isGraded(),
                 answer != null && answer.isCorrect(), answer == null ? 0 : answer.getPointsAwarded(),
-                p.getScore(), place, participants);
+                p.getScore(), place, participants, p.getStreak());
     }
 
     private LiveSessionInfo info(LiveSession session) {

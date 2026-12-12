@@ -37,6 +37,13 @@ public class MeApiController {
         return MeResponse.from(userService.getUser(me.getId()));
     }
 
+    @PutMapping("/avatar")
+    public MeResponse changeAvatar(@AuthenticationPrincipal AppUserDetails me,
+                                   @RequestBody ChangeAvatarRequest request) {
+        userService.changeAvatar(me.getId(), request.avatar());
+        return MeResponse.from(userService.getUser(me.getId()));
+    }
+
     /**
      * Checks the current password, saves the new one and signs out every other device (all refresh tokens
      * are revoked). Returns a fresh token pair so this tab stays signed in.

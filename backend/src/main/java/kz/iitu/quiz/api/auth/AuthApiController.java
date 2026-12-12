@@ -30,7 +30,7 @@ public class AuthApiController {
     public AuthResponse guest(@Valid @RequestBody GuestRequest request) {
         Long sessionId = liveSessionService.findActiveSessionIdByPin(request.pin());
         liveSessionService.requireFreeNickname(sessionId, request.nickname());
-        return authTokens.issue(userService.registerGuest(request.nickname(), request.language()), null);
+        return authTokens.issue(userService.registerGuest(request.nickname(), request.avatar(), request.language()), null);
     }
 
     @PostMapping("/login")

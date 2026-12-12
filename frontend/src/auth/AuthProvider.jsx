@@ -69,8 +69,8 @@ export function AuthProvider({ children }) {
 
   /** A temporary account for one Live game. */
   const joinAsGuest = useCallback(
-    async (pin, nickname) => {
-      signedIn(await api('/auth/guest', { method: 'POST', json: { pin, nickname, language: lang } }))
+    async (pin, nickname, avatar) => {
+      signedIn(await api('/auth/guest', { method: 'POST', json: { pin, nickname, avatar, language: lang } }))
     },
     [lang, signedIn],
   )
@@ -98,6 +98,10 @@ export function AuthProvider({ children }) {
     setUser(await api('/me/name', { method: 'PUT', json: { fullName } }))
   }, [])
 
+  const changeAvatar = useCallback(async (avatar) => {
+    setUser(await api('/me/avatar', { method: 'PUT', json: { avatar } }))
+  }, [])
+
   /** Other devices are signed out by the server; this tab keeps going with the new token pair. */
   const changePassword = useCallback(async (currentPassword, newPassword) => {
     const data = await api('/me/password', { method: 'POST', json: { currentPassword, newPassword } })
@@ -106,8 +110,19 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, ready, login, register, joinAsGuest, logout, updateLanguage, changeName, changePassword }),
-    [user, ready, login, register, joinAsGuest, logout, updateLanguage, changeName, changePassword],
+    () => ({
+      user,
+      ready,
+      login,
+      register,
+      joinAsGuest,
+      logout,
+      updateLanguage,
+      changeName,
+      changeAvatar,
+      changePassword,
+    }),
+    [user, ready, login, register, joinAsGuest, logout, updateLanguage, changeName, changeAvatar, changePassword],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

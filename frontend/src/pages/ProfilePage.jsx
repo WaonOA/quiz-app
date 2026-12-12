@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
+import { Avatar, AvatarPicker } from '../components/Avatar'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
-import { initials } from '../layout/Navbar'
 import { useI18n } from '../i18n/I18nProvider'
 
 /** The signed-in user's account: name and password. */
@@ -17,9 +17,7 @@ export function ProfilePage() {
         </div>
       </div>
       <section className="panel profile-summary">
-        <span className="nav-avatar profile-avatar" aria-hidden="true">
-          {initials(user.fullName)}
-        </span>
+        <Avatar avatar={user.avatar} name={user.fullName} className="nav-avatar profile-avatar" />
         <div>
           <div className="profile-name">{user.fullName}</div>
           <div className="muted">
@@ -27,11 +25,34 @@ export function ProfilePage() {
           </div>
         </div>
       </section>
+      <AvatarForm />
       <div className="profile-grid">
         <NameForm />
         <PasswordForm />
       </div>
     </main>
+  )
+}
+
+/** Saved at once: there is nothing to check or undo. */
+function AvatarForm() {
+  const { t } = useI18n()
+  const { user, changeAvatar } = useAuth()
+  const [errors, setErrors] = useState(NO_ERRORS)
+  return (
+    <section className="panel profile-avatars">
+      <h2>{t('avatar.title')}</h2>
+      <GeneralErrors errors={errors} />
+      <AvatarPicker
+        value={user.avatar}
+        onChange={(avatar) =>
+          changeAvatar(avatar).then(
+            () => setErrors(NO_ERRORS),
+            (err) => setErrors(toFormErrors(err)),
+          )
+        }
+      />
+    </section>
   )
 }
 

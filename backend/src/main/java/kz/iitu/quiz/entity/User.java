@@ -42,6 +42,10 @@ public class User {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean guest;
 
+    /** One of {@link Avatars#ALL}, or null: initials are shown. */
+    @Column(length = 16)
+    private String avatar;
+
     public User(String fullName, String email, String passwordHash, Role role) {
         this.fullName = fullName;
         this.email = email;

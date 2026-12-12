@@ -184,7 +184,7 @@ class LiveSessionServiceTest {
         second.setId(200L);
         when(questionRepository.findWithOptionsByQuizId(10L)).thenReturn(List.of(question, second));
         session.setStatus(LiveStatus.LOBBY);
-        service.startGame(7L, 1L, true);
+        service.startGame(7L, 1L, true, false);
         verify(messenger).toUser(eq("s@quiz.kz"), eq("question"), any());
 
         service.advance(7L, student); // the question is still open: ignored
@@ -237,6 +237,46 @@ class LiveSessionServiceTest {
         verify(attemptRepository).save(attempt.capture());
         assertThat(attempt.getValue().getScorePercent()).isEqualTo(50);
         assertThat(attempt.getValue().getTimeSpentSeconds()).isEqualTo(5);
+    }
+
+    // ---------------------------------------------------------------- bonuses
+
+    @Test
+    void streakBonusGrowsToItsMaximum() {
+        assertThat(java.util.stream.IntStream.of(0, 1, 2, 3, 5, 9).map(LiveSessionService::streakBonus).toArray())
+                .containsExactly(0, 0, 50, 100, 200, 200);
+    }
+
+    @Test
+    void doublePointsAndTheStreakAreAddedAndABoosterWorksOnce() {
+        session.setBonuses(true);
+        participant.setStreak(2);
+        service.boost(7L, student, kz.iitu.quiz.dto.live.Boost.DOUBLE);
+        assertThatThrownBy(() -> service.boost(7L, student, kz.iitu.quiz.dto.live.Boost.DOUBLE))
+                .isInstanceOf(LiveException.class).hasMessage("live.error.boostUnavailable");
+
+        service.answer(7L, student, 100L, List.of(102L), null);
+        assertThat(participant.getScore()).isEqualTo(875 * 2 + 100);
+        assertThat(participant.getStreak()).isEqualTo(3);
+    }
+
+    @Test
+    void fiftyHidesOnlyWrongOptions() {
+        session.setBonuses(true);
+        service.boost(7L, student, kz.iitu.quiz.dto.live.Boost.FIFTY);
+        ArgumentCaptor<Object> sent = ArgumentCaptor.forClass(Object.class);
+        verify(messenger).toUser(eq("s@quiz.kz"), eq("boosts"), sent.capture());
+        assertThat(((kz.iitu.quiz.dto.live.BoostState) sent.getValue()).hiddenOptionIds())
+                .hasSize(1).doesNotContain(102L);
+    }
+
+    @Test
+    void withoutBonusesThereAreNoBoostersAndNoStreakPoints() {
+        participant.setStreak(4);
+        assertThatThrownBy(() -> service.boost(7L, student, kz.iitu.quiz.dto.live.Boost.DOUBLE))
+                .isInstanceOf(LiveException.class);
+        service.answer(7L, student, 100L, List.of(102L), null);
+        assertThat(participant.getScore()).isEqualTo(875);
     }
 
     // ---------------------------------------------------------------- roles

@@ -45,6 +45,10 @@ public class LiveSession {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean selfPaced;
 
+    /** Points for answer streaks and one-time boosters, chosen by the host at the start. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean bonuses;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

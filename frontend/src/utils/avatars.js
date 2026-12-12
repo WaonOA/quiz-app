@@ -1,0 +1,23 @@
+/** Pictures to choose from (the same list is in the backend's Avatars.java). */
+export const AVATARS = [
+  '🦊',
+  '🐼',
+  '🐯',
+  '🦁',
+  '🐨',
+  '🐸',
+  '🐵',
+  '🐧',
+  '🦉',
+  '🦄',
+  '🐙',
+  '🐢',
+  '🐬',
+  '🦋',
+  '🐝',
+  '🐺',
+  '🐰',
+  '🐱',
+  '🐶',
+  '🐻',
+]

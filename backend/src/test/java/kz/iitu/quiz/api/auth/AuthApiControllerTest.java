@@ -205,4 +205,19 @@ class AuthApiControllerTest {
                         .content("{\"email\":\"" + email + "\",\"password\":\"brand-new-pass\"}"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void onlyAKnownAvatarCanBeChosen() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "STUDENT");
+        mvc.perform(put("/api/v1/me/avatar").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"avatar\":\"🦊\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avatar").value("🦊"));
+        mvc.perform(put("/api/v1/me/avatar").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"avatar\":\"<b>\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].code").value("validation.avatar.unknown"));
+        mvc.perform(put("/api/v1/me/avatar").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"avatar\":null}"))
+                .andExpect(jsonPath("$.avatar").isEmpty());
+    }
 }

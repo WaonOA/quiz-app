@@ -14,6 +14,8 @@ export const initialPlayer = {
   personalFinal: null,
   /** Own pace: questions and solutions come to this player only, and the player opens the next one. */
   selfPaced: false,
+  /** Used boosters; null = the game is played without them. */
+  boosts: null,
 }
 
 const RECEIVED = { key: 'live.js.answerReceived', check: true }
@@ -40,6 +42,11 @@ export function playerReducer(s, action) {
       return openQuestion(s, action.question, false)
     case 'ownQuestion':
       return { ...openQuestion(s, action.question, false), selfPaced: true }
+    case 'boosts': {
+      // Hidden options must not stay selected.
+      const hidden = action.boosts.hiddenOptionIds
+      return { ...s, boosts: action.boosts, selected: s.selected.filter((id) => !hidden.includes(id)) }
+    }
     case 'choose': {
       if (s.answered || s.timeUp || !s.question) return s
       if (s.question.type !== 'MULTIPLE_CHOICE') return { ...s, selected: [action.optionId] }
@@ -70,7 +77,7 @@ export function playerReducer(s, action) {
       return { ...s, screen: 'FINISHED', personalFinal: action.final }
     case 'state': {
       const st = action.state
-      const base = { ...s, lobby: st.lobby ?? s.lobby, selfPaced: !!st.selfPaced }
+      const base = { ...s, lobby: st.lobby ?? s.lobby, selfPaced: !!st.selfPaced, boosts: st.boosts ?? null }
       if (st.status === 'DONE') return { ...base, screen: 'DONE', personalFinal: st.personalFinal }
       if (st.status === 'QUESTION' && st.question) {
         return st.eligible

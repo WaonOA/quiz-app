@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
@@ -60,4 +60,20 @@ test('a wrong current password is shown under its field; a right one keeps this 
   expect(await screen.findByText('Password changed. Other devices have been signed out.')).toBeInTheDocument()
   expect(localStorage.getItem('quiz.refresh')).toBe('R2')
   expect(screen.getByLabelText('Current password')).toHaveValue('')
+})
+
+test('a chosen avatar is saved at once and shown instead of the initials', async () => {
+  signIn(student)
+  let sent = null
+  server.use(
+    http.put('/api/v1/me/avatar', async ({ request }) => {
+      sent = await request.json()
+      return HttpResponse.json({ ...student, avatar: sent.avatar })
+    }),
+  )
+  renderApp('/profile')
+  const fox = await screen.findByRole('button', { name: '🦊' })
+  await userEvent.click(fox)
+  await waitFor(() => expect(fox).toHaveAttribute('aria-pressed', 'true'))
+  expect(sent).toEqual({ avatar: '🦊' })
 })

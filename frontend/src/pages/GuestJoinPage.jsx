@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { useAuth } from '../auth/AuthProvider'
+import { AvatarPicker } from '../components/Avatar'
 import { CodeInput } from '../components/CodeInput'
 import { FieldError, GeneralErrors } from '../components/FieldError'
 import { NO_ERRORS, toFormErrors } from '../components/formErrors'
 import { useI18n } from '../i18n/I18nProvider'
 import { LangSwitch } from '../layout/LangSwitch'
+import { AVATARS } from '../utils/avatars'
 
 /** `/join?pin=…`: a Live game by PIN. Without an account only a name is needed; students join as themselves. */
 export function GuestJoinPage() {
@@ -16,6 +18,7 @@ export function GuestJoinPage() {
   const [params] = useSearchParams()
   const [pin, setPin] = useState(() => (params.get('pin') ?? '').replace(/\D/g, '').slice(0, 6))
   const [nickname, setNickname] = useState('')
+  const [avatar, setAvatar] = useState(() => AVATARS[Math.floor(Math.random() * AVATARS.length)])
   const [errors, setErrors] = useState(NO_ERRORS)
   const [busy, setBusy] = useState(false)
 
@@ -28,7 +31,7 @@ export function GuestJoinPage() {
     if (busy || pin.length !== 6) return
     setBusy(true)
     try {
-      if (!member) await joinAsGuest(pin, nickname)
+      if (!member) await joinAsGuest(pin, nickname, avatar)
       const { sessionId } = await api('/live/join', { method: 'POST', json: { pin } })
       navigate(`/live/${sessionId}/play`)
     } catch (err) {
@@ -66,6 +69,7 @@ export function GuestJoinPage() {
                 onChange={(e) => setNickname(e.target.value)}
               />
               <FieldError error={errors.fields.nickname} />
+              <AvatarPicker value={avatar} onChange={setAvatar} />
             </div>
           )}
           <button

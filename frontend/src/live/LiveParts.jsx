@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { Avatar } from '../components/Avatar'
 import { useI18n } from '../i18n/I18nProvider'
+import { isSoundOn, play, setSoundOn } from './sound'
 const CONNECTION_KEYS = {
   connecting: 'live.js.connecting',
   connected: 'live.js.connected',
@@ -14,6 +16,34 @@ export function ConnectionBadge({ status }) {
       <span className="conn-text">{t(CONNECTION_KEYS[status])}</span>
     </div>
   )
+}
+
+export function SoundButton() {
+  const { t } = useI18n()
+  const [on, setOn] = useState(isSoundOn)
+  return (
+    <button
+      type="button"
+      className="btn btn-secondary btn-sm"
+      aria-pressed={on}
+      aria-label={t('live.sound')}
+      title={t('live.sound')}
+      onClick={() => {
+        setSoundOn(!on)
+        setOn(!on)
+      }}
+    >
+      {on ? '🔊' : '🔇'}
+    </button>
+  )
+}
+
+/** Ticks during the last five seconds. */
+export function useTicking(left, active) {
+  const second = active ? Math.ceil(left / 1000) : 0
+  useEffect(() => {
+    if (second > 0 && second <= 5) play('tick')
+  }, [second])
 }
 
 /** Text of an option: True/False answers are system texts, shown in the viewer's language. */
@@ -31,6 +61,7 @@ export function Leaderboard({ entries, highlight, showChange = true }) {
       {entries.map((e) => (
         <li key={e.participantId} className={`board-row${highlight && e.nickname === highlight ? ' me' : ''}`}>
           <span className={`place${e.place <= 3 ? ' top' : ''}`}>{e.place}</span>
+          <Avatar avatar={e.avatar} name={e.nickname} />
           <span className="board-name">{e.nickname}</span>
           {showChange && e.change > 0 && <span className="board-change up">▲{e.change}</span>}
           {showChange && e.change < 0 && <span className="board-change down">▼{-e.change}</span>}
@@ -50,6 +81,7 @@ export function Podium({ entries }) {
         if (!e) return null
         return (
           <div key={i} className={`podium-col podium-${i + 1}`}>
+            <Avatar avatar={e.avatar} name={e.nickname} className="big" />
             <div className="podium-name">{e.nickname}</div>
             <div className="podium-score">{tp('plural.points', e.score)}</div>
             <div className="podium-block">{i + 1}</div>
