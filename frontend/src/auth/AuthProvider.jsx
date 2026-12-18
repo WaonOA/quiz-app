@@ -102,6 +102,20 @@ export function AuthProvider({ children }) {
     setUser(await api('/me/avatar', { method: 'PUT', json: { avatar } }))
   }, [])
 
+  const updateProfile = useCallback(async (profile) => {
+    setUser(await api('/me/profile', { method: 'PUT', json: profile }))
+  }, [])
+
+  const changeAvatarImage = useCallback(async (file) => {
+    const body = new FormData()
+    body.append('file', file)
+    setUser(await api('/me/avatar-image', { method: 'POST', body }))
+  }, [])
+
+  const removeAvatarImage = useCallback(async () => {
+    setUser(await api('/me/avatar-image', { method: 'DELETE' }))
+  }, [])
+
   /** Other devices are signed out by the server; this tab keeps going with the new token pair. */
   const changePassword = useCallback(async (currentPassword, newPassword) => {
     const data = await api('/me/password', { method: 'POST', json: { currentPassword, newPassword } })
@@ -120,9 +134,26 @@ export function AuthProvider({ children }) {
       updateLanguage,
       changeName,
       changeAvatar,
+      updateProfile,
+      changeAvatarImage,
+      removeAvatarImage,
       changePassword,
     }),
-    [user, ready, login, register, joinAsGuest, logout, updateLanguage, changeName, changeAvatar, changePassword],
+    [
+      user,
+      ready,
+      login,
+      register,
+      joinAsGuest,
+      logout,
+      updateLanguage,
+      changeName,
+      changeAvatar,
+      changePassword,
+      updateProfile,
+      changeAvatarImage,
+      removeAvatarImage,
+    ],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

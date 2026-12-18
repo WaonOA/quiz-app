@@ -11,8 +11,9 @@ export function initials(name) {
     .join('')
 }
 
-/** The chosen picture, otherwise the initials. Decorative: the name is always next to it. */
-export function Avatar({ avatar, name, className = '' }) {
+/** An uploaded picture, otherwise the chosen avatar, otherwise the initials. Decorative: the name is always next to it. */
+export function Avatar({ avatar, image, name, className = '' }) {
+  if (image) return <img className={`avatar avatar-image ${className}`} src={image} alt="" />
   return (
     <span className={`avatar${avatar ? ' picture' : ''} ${className}`} aria-hidden="true">
       {avatar || initials(name)}

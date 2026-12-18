@@ -34,6 +34,11 @@ export function dateTime(lang, iso) {
 }
 
 /** "2 дек." — the day only. */
+/** "1 сентября 2026" */
+export function longDate(lang, iso) {
+  return `${day(lang, iso)} ${new Date(iso).getFullYear()}`
+}
+
 export function day(lang, iso) {
   const date = new Date(iso)
   if (lang === 'kk') return `${date.getDate()} ${KK_MONTHS[date.getMonth()]}`

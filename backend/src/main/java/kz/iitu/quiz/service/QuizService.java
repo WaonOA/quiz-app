@@ -566,7 +566,7 @@ public class QuizService {
             return new QuizCardDto(q.getId(), q.getTitle(), q.getDescription(),
                     q.getCategory() == null ? null : q.getCategory().getCode(),
                     q.getCategory() == null ? null : q.getCategory().getName(),
-                    q.getAuthor().getFullName(), s[0], s[1], q.getStatus(), q.isPublicQuiz(), q.getJoinCode(),
+                    q.getAuthor().getId(), q.getAuthor().getFullName(), s[0], s[1], q.getStatus(), q.isPublicQuiz(), q.getJoinCode(),
                     q.isFlashcards());
         }).toList();
     }

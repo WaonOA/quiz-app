@@ -59,7 +59,7 @@ test('a teacher finds own and open quizzes, card sets and classes; the words go 
   expect(within(own).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/quizzes/4/edit')
   const other = within(quizzes).getByText('Algebra quiz of someone').closest('article')
   expect(within(other).queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
-  expect(within(other).getByText('by Bek')).toBeInTheDocument()
+  expect(within(other).getByRole('link', { name: 'Bek' })).toBeInTheDocument()
   const sets = screen.getByRole('region', { name: 'Card sets' })
   expect(within(sets).getByRole('link', { name: /Algebra terms/ })).toHaveAttribute('href', '/sets/3')
   const classes = screen.getByRole('region', { name: 'Classes' })

@@ -199,6 +199,9 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   the attempt saved after the game.
 - **Search:** `GET /api/v1/search?q=` (two letters or more) finds quizzes, card sets and classes by name; each user
   gets only what they may open: their own quizzes and sets, the public ones, and their classes. The site shows it at `/search`.
+- **Profile look:** a cover colour, a status line, "about me" and an own picture instead of the avatar (Profile
+  page). Everyone signed in can open `/users/:id`: the cover, about, and that person's public quizzes and card sets;
+  quiz authors in the catalog link there.
 - **Statistics in Excel:** "Download Excel" on the statistics page builds an .xlsx in the browser with four sheets
   (summary, leaderboard, hardest questions, every attempt): real numbers, percentages, m:ss times and dates, a frozen
   header row with filters.

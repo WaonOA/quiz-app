@@ -23,6 +23,10 @@ public class AppUserDetails implements UserDetails {
     private final Role role;
     private final boolean guest;
     private final String avatar;
+    private final String avatarImage;
+    private final String status;
+    private final String bio;
+    private final String cover;
     /** Saved interface language; updated in place when the user switches language during the session. */
     private volatile String preferredLanguage;
 
@@ -34,6 +38,10 @@ public class AppUserDetails implements UserDetails {
         this.role = user.getRole();
         this.guest = user.isGuest();
         this.avatar = user.getAvatar();
+        this.avatarImage = user.getAvatarImage();
+        this.status = user.getStatus();
+        this.bio = user.getBio();
+        this.cover = user.getCover();
         this.preferredLanguage = user.getPreferredLanguage();
     }
 
@@ -59,6 +67,22 @@ public class AppUserDetails implements UserDetails {
 
     public String getAvatar() {
         return avatar;
+    }
+
+    public String getAvatarImage() {
+        return avatarImage;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getBio() {
+        return bio;
+    }
+
+    public String getCover() {
+        return cover;
     }
 
     public boolean isGuest() {

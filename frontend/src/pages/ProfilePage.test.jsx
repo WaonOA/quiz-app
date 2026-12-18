@@ -77,3 +77,46 @@ test('a chosen avatar is saved at once and shown instead of the initials', async
   await waitFor(() => expect(fox).toHaveAttribute('aria-pressed', 'true'))
   expect(sent).toEqual({ avatar: '🦊' })
 })
+
+test('the look of the profile: status, about and cover are saved and shown on the cover', async () => {
+  signIn(student)
+  let sent = null
+  server.use(
+    http.put('/api/v1/me/profile', async ({ request }) => {
+      sent = await request.json()
+      return HttpResponse.json({ ...student, ...sent })
+    }),
+  )
+  renderApp('/profile')
+  await userEvent.type(await screen.findByLabelText('Status'), 'Learning Java')
+  await userEvent.type(screen.getByLabelText('About me'), 'IITU, 2nd year')
+  expect(screen.getByText('14 / 300')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('radio', { name: 'Sunset' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Save profile' }))
+  expect(await screen.findByText('Profile saved.')).toBeInTheDocument()
+  expect(sent).toEqual({ status: 'Learning Java', bio: 'IITU, 2nd year', cover: 'sunset' })
+  const hero = document.querySelector('.profile-hero')
+  expect(hero).toHaveClass('cover-sunset')
+  expect(within(hero).getByText('Learning Java')).toBeInTheDocument()
+  expect(within(hero).getByRole('link', { name: 'How others see it' })).toHaveAttribute('href', '/users/2')
+})
+
+test('an own picture is uploaded, shown instead of the avatar, and can be removed', async () => {
+  signIn(student)
+  server.use(
+    http.post('/api/v1/me/avatar-image', async ({ request }) => {
+      const file = (await request.formData()).get('file')
+      expect(file).toBeTruthy()
+      return HttpResponse.json({ ...student, avatarImage: '/uploads/me.png' })
+    }),
+    http.delete('/api/v1/me/avatar-image', () => HttpResponse.json({ ...student, avatarImage: null })),
+  )
+  renderApp('/profile')
+  const input = await screen.findByLabelText('Upload a picture')
+  await userEvent.upload(input, new File(['png'], 'me.png', { type: 'image/png' }))
+  await waitFor(() =>
+    expect(document.querySelector('header img.avatar-image')).toHaveAttribute('src', '/uploads/me.png'),
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Remove picture' }))
+  await waitFor(() => expect(document.querySelector('header img.avatar-image')).toBeNull())
+})

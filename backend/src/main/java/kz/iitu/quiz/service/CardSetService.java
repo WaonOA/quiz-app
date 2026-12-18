@@ -48,6 +48,13 @@ public class CardSetService {
         return summaries(cardSetRepository.findForUser(userId), userId);
     }
 
+    /** The public sets someone made, newest first, as {@code viewerId} sees them. */
+    @Transactional(readOnly = true)
+    public List<CardSetDto> publicSetsOf(Long ownerId, Long viewerId) {
+        return summaries(cardSetRepository.findForUser(ownerId).stream()
+                .filter(s -> s.isShared() && s.getOwner().getId().equals(ownerId)).toList(), viewerId);
+    }
+
     /** One page of everyone's public sets, optionally filtered by a search text. */
     @Transactional(readOnly = true)
     public CardSetPage catalog(String query, int page, int size, Long userId) {
@@ -205,7 +212,8 @@ public class CardSetService {
     }
 
     private static CardSetDto dto(CardSet set, Long userId, int cards, int learned, List<CardSetDto.CardDto> rows) {
-        return new CardSetDto(set.getId(), set.getTitle(), set.getDescription(), set.getOwner().getFullName(),
+        return new CardSetDto(set.getId(), set.getTitle(), set.getDescription(), set.getOwner().getId(),
+                set.getOwner().getFullName(),
                 isOwner(set, userId), set.isShared(), cards, learned, rows);
     }
 

@@ -63,7 +63,7 @@ export function Navbar() {
           {user ? (
             <div className="nav-user">
               <Link className="nav-user-link" to="/profile" title={t('profile.title')}>
-                <Avatar avatar={user.avatar} name={user.fullName} className="nav-avatar" />
+                <Avatar avatar={user.avatar} image={user.avatarImage} name={user.fullName} className="nav-avatar" />
                 <div className="nav-user-info">
                   <div className="nav-user-name">{user.fullName}</div>
                   <div className="nav-user-role">{t(user.guest ? 'guest.role' : `enum.role.${user.role}`)}</div>

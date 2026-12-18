@@ -46,6 +46,21 @@ public class User {
     @Column(length = 16)
     private String avatar;
 
+    /** An uploaded picture ({@code /uploads/...}); shown instead of {@link #avatar} when set. */
+    @Column(length = 120)
+    private String avatarImage;
+
+    /** A short line under the name, e.g. "Преподаю Java". */
+    @Column(length = 80)
+    private String status;
+
+    @Column(length = 300)
+    private String bio;
+
+    /** One of {@link ProfileCovers#ALL}; null = the default cover. */
+    @Column(length = 16)
+    private String cover;
+
     public User(String fullName, String email, String passwordHash, Role role) {
         this.fullName = fullName;
         this.email = email;

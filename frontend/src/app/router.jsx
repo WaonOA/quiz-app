@@ -12,6 +12,7 @@ import { GuestJoinPage } from '../pages/GuestJoinPage'
 import { LearnPage } from '../pages/LearnPage'
 import { MyAttemptsPage } from '../pages/MyAttemptsPage'
 import { ForgotPasswordPage, ResetPasswordPage } from '../pages/PasswordResetPage'
+import { UserProfilePage } from '../pages/UserProfilePage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { ReviewPage } from '../pages/ReviewPage'
 import { QuizResultPage } from '../pages/QuizResultPage'
@@ -53,6 +54,7 @@ const pages = [
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'search', element: <SearchPage /> },
           { path: 'profile', element: <ProfilePage /> },
+          { path: 'users/:id', element: <UserProfilePage /> },
           { path: 'classes', element: <ClassesPage /> },
           { path: 'quizzes/:id/cards', element: <FlashcardsPage /> },
           { path: 'sets', element: <CardSetsPage /> },

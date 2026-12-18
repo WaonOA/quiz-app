@@ -236,11 +236,15 @@ function MyQuizzes() {
 const ROW_SIZE = 10
 
 /** A quiz of someone's catalog: its author and, for a student, the way to start it. */
-export function CatalogFooter({ quiz, isStudent }) {
+export function CatalogFooter({ quiz, isStudent, hideAuthor = false }) {
   const { t } = useI18n()
   return (
     <>
-      <span className="muted small">{t('dashboard.catalog.by', quiz.authorName)}</span>
+      {!hideAuthor && (
+        <span className="muted small">
+          {t('dashboard.catalog.author')} <Link to={`/users/${quiz.authorId}`}>{quiz.authorName}</Link>
+        </span>
+      )}
       {isStudent && (
         <div className="row">
           {quiz.flashcards && (
