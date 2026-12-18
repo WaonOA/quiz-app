@@ -54,6 +54,10 @@ public class Attempt {
     @Column(nullable = false)
     private boolean completed;
 
+    /** How many times the student left the page (another tab or app) while the attempt ran. */
+    @Column(name = "left_page_count", nullable = false, columnDefinition = "integer default 0")
+    private int leftPageCount;
+
     /** Created from a Live session result. */
     @Column(name = "is_live", nullable = false, columnDefinition = "boolean default false")
     private boolean live;

@@ -1,3 +1,4 @@
+import { LeftPageTag } from '../components/LeftPageTag'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
@@ -31,7 +32,8 @@ export function StudentReportPage() {
           <h1>{report.studentName}</h1>
           <p className="muted">
             {result.quizTitle} · {dateTime(lang, report.finishedAt)}{' '}
-            {result.live && <span className="tag tag-live">{t('common.live')}</span>}
+            {result.live && <span className="tag tag-live">{t('common.live')}</span>}{' '}
+            <LeftPageTag count={report.leftPageCount} full />
           </p>
         </div>
       </div>

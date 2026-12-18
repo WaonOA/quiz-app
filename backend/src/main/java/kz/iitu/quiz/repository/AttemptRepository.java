@@ -6,6 +6,7 @@ import kz.iitu.quiz.entity.QuizStatus;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -20,6 +21,14 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
     boolean existsByQuizIdAndStudentId(Long quizId, Long studentId);
 
     boolean existsByQuizId(Long quizId);
+
+    /** One more leave of the page, counted only while the attempt runs; in one statement, so none is lost. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Attempt a set a.leftPageCount = a.leftPageCount + 1 where a.id = :id and a.finishedAt is null")
+    int countLeftPage(@Param("id") Long attemptId);
+
+    @Query("select a.leftPageCount from Attempt a where a.id = :id")
+    int leftPageCount(@Param("id") Long attemptId);
 
     /** Rows [quizId, finished attempts] of public quizzes with the given status, the most finished first. */
     @Query("""

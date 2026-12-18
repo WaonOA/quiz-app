@@ -1371,3 +1371,7 @@ label.word-drop.word-drop { display: grid; justify-items: center; gap: 6px; padd
     .print-break { break-before: page; border-top: 0; margin-top: 0 !important; padding-top: 0; }
     @page { margin: 2cm; }
 }
+
+/* Leaving the page during a quiz: a quiet note for the student, louder once it happened. */
+.take-watch { margin: 4px 0 0; }
+.take-watch.warn { color: var(--warn); font-weight: 600; }

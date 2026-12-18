@@ -79,7 +79,8 @@ public class StatisticsService {
         return attemptRepository.findForQuiz(quizId, period.from(LocalDateTime.now(clock))).stream()
                 .map(a -> new StudentAttemptDto(a.getId(), a.getStudent().getId(), a.getStudent().getFullName(),
                         a.getStartedAt(), a.isCompleted(), a.getScorePercent() == null ? 0 : a.getScorePercent(),
-                        a.getCorrectCount(), a.getIncorrectCount(), a.getTimeSpentSeconds(), a.isLive()))
+                        a.getCorrectCount(), a.getIncorrectCount(), a.getTimeSpentSeconds(), a.isLive(),
+                        a.getLeftPageCount()))
                 .toList();
     }
 
@@ -190,7 +191,8 @@ public class StatisticsService {
         for (int i = 0; i < ranked.size(); i++) {
             Attempt a = ranked.get(i);
             rows.add(new LeaderboardRowDto(i + 1, a.getStudent().getId(), a.getStudent().getFullName(),
-                    a.getScorePercent() == null ? 0 : a.getScorePercent(), a.getTimeSpentSeconds()));
+                    a.getScorePercent() == null ? 0 : a.getScorePercent(), a.getTimeSpentSeconds(),
+                    a.getLeftPageCount()));
         }
         return rows;
     }

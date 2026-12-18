@@ -1,3 +1,4 @@
+import { LeftPageTag } from './LeftPageTag'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api } from '../api/client'
@@ -44,7 +45,8 @@ export function StudentAttempts({ quizId, period }) {
               {data.map((a) => (
                 <tr key={a.attemptId}>
                   <td>
-                    <span>{a.studentName}</span> {a.live && <span className="tag tag-live">{t('common.live')}</span>}
+                    <span>{a.studentName}</span> {a.live && <span className="tag tag-live">{t('common.live')}</span>}{' '}
+                    <LeftPageTag count={a.leftPageCount} />
                   </td>
                   <td className="muted nowrap">{dateTime(lang, a.startedAt)}</td>
                   {a.completed ? (

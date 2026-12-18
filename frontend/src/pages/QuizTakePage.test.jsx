@@ -145,6 +145,34 @@ test('a private quiz shows the reason', async () => {
   expect(await screen.findByText('This quiz is private. Use its join code from the Dashboard.')).toBeInTheDocument()
 })
 
+function setVisibility(state) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
+test('leaving the page during the quiz is reported once per leave, and the student is told so', async () => {
+  let leaves = 0
+  server.use(
+    http.get('/api/v1/quizzes/4/take', () => HttpResponse.json({ question: question(), finishedAttemptId: null })),
+    http.post('/api/v1/attempts/70/left', () => HttpResponse.json({ leftPageCount: ++leaves })),
+  )
+  renderApp('/quizzes/4/take')
+  expect(await screen.findByText('Your teacher sees if you leave this page during the quiz.')).toBeInTheDocument()
+  try {
+    setVisibility('hidden')
+    setVisibility('visible')
+    expect(await screen.findByText('You left the page (1 so far). Your teacher will see this.')).toBeInTheDocument()
+    setVisibility('hidden')
+    setVisibility('visible')
+    expect(await screen.findByText('You left the page (2 so far). Your teacher will see this.')).toBeInTheDocument()
+    expect(leaves).toBe(2)
+  } finally {
+    setVisibility('visible')
+  }
+})
+
 test('exit asks first, then leaves the attempt', async () => {
   let exited = false
   vi.spyOn(window, 'confirm').mockReturnValue(true)

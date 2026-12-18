@@ -135,6 +135,13 @@ public class AttemptService {
     }
 
     /** "Exit quiz": the attempt stays incomplete (counts as started, not completed). */
+    /** The student left the page during the attempt; after its end nothing changes. Returns the count. */
+    public int leftPage(Long attemptId, Long studentId) {
+        loadOwnAttempt(attemptId, studentId);
+        attemptRepository.countLeftPage(attemptId);
+        return attemptRepository.leftPageCount(attemptId);
+    }
+
     public Long exit(Long attemptId, Long studentId) {
         Attempt attempt = loadOwnAttempt(attemptId, studentId);
         if (attempt.isInProgress()) {
@@ -253,7 +260,7 @@ public class AttemptService {
             throw new AccessDeniedException("error.stats.notAuthor");
         }
         return new StudentReportDto(attempt.getStudent().getId(), attempt.getStudent().getFullName(),
-                attempt.getFinishedAt(), review(attempt));
+                attempt.getFinishedAt(), attempt.getLeftPageCount(), review(attempt));
     }
 
     private QuizResultDto review(Attempt attempt) {

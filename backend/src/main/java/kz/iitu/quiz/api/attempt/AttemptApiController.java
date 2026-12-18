@@ -33,6 +33,15 @@ public class AttemptApiController {
                 request.optionIds(), request.texts());
     }
 
+    public record LeftPageResponse(int leftPageCount) {
+    }
+
+    /** The student left the page (another tab or app) during the attempt. */
+    @PostMapping("/attempts/{id}/left")
+    public LeftPageResponse leftPage(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long id) {
+        return new LeftPageResponse(attemptService.leftPage(id, me.getId()));
+    }
+
     @PostMapping("/attempts/{id}/exit")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void exit(@AuthenticationPrincipal AppUserDetails me, @PathVariable Long id) {

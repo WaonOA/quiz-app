@@ -24,6 +24,7 @@ export function QuizTakePage() {
   })
 
   usePageTitle(take.data?.question?.quizTitle)
+  const leftCount = useLeftPage(take.data?.question?.attemptId)
 
   if (take.error instanceof ApiError) {
     const { body } = take.error
@@ -40,10 +41,29 @@ export function QuizTakePage() {
   if (!take.data) return <PageStatus query={take} />
   if (take.data.finishedAttemptId) return <Navigate to={`/attempts/${take.data.finishedAttemptId}`} replace />
   if (!take.data.question) return null
-  return <QuestionScreen key={take.data.question.questionId} q={take.data.question} />
+  return <QuestionScreen key={take.data.question.questionId} q={take.data.question} leftCount={leftCount} />
 }
 
-function QuestionScreen({ q }) {
+/** Tells the server each time the student leaves the page (another tab or app) during the attempt; the count so far. */
+function useLeftPage(attemptId) {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!attemptId) return
+    function onChange() {
+      if (document.visibilityState !== 'hidden') return
+      api(`/attempts/${attemptId}/left`, { method: 'POST' })
+        .then((r) => setCount(r.leftPageCount))
+        .catch(() => {
+          // Not counted this time; the quiz itself goes on.
+        })
+    }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [attemptId])
+  return count
+}
+
+function QuestionScreen({ q, leftCount }) {
   const { t, tp } = useI18n()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -142,6 +162,9 @@ function QuestionScreen({ q }) {
         <div>
           <h1>{q.quizTitle}</h1>
           <p className="muted">{tp('plural.questions', q.total)}</p>
+          <p className={`small take-watch${leftCount ? ' warn' : ' muted'}`} role={leftCount ? 'status' : undefined}>
+            {leftCount ? t('quiz.take.leftNotice', leftCount) : t('quiz.take.leaveWarning')}
+          </p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={() => void exit()}>
           {t('quiz.take.exit')}

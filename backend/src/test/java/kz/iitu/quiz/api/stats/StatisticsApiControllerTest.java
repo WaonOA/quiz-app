@@ -65,6 +65,11 @@ class StatisticsApiControllerTest {
 
     /** Publishes a one-question quiz of a fresh teacher and lets a fresh student finish it: [teacher, quizId, attemptId]. */
     private Object[] finishedAttempt() throws Exception {
+        return finishedAttempt(0);
+    }
+
+    /** The same, but the student leaves the page {@code leaves} times before answering: [teacher, quizId, attemptId, student]. */
+    private Object[] finishedAttempt(int leaves) throws Exception {
         String teacher = ApiTestSupport.registerBearer(mvc, "TEACHER");
         int category = JsonPath.read(mvc.perform(get("/api/v1/categories").header("Authorization", teacher))
                 .andReturn().getResponse().getContentAsString(), "$[0].id");
@@ -81,10 +86,14 @@ class StatisticsApiControllerTest {
         int attemptId = JsonPath.read(take, "$.question.attemptId");
         int questionId = JsonPath.read(take, "$.question.questionId");
         int wrong = JsonPath.read(take, "$.question.options[1].id");
+        for (int i = 1; i <= leaves; i++) {
+            mvc.perform(post("/api/v1/attempts/" + attemptId + "/left").header("Authorization", student))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.leftPageCount").value(i));
+        }
         mvc.perform(post("/api/v1/quizzes/" + quizId + "/take").header("Authorization", student)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"attemptId\":" + attemptId + ",\"questionId\":"
                         + questionId + ",\"optionIds\":[" + wrong + "]}")).andExpect(status().isOk());
-        return new Object[]{teacher, quizId, attemptId};
+        return new Object[]{teacher, quizId, attemptId, student};
     }
 
     @Test
@@ -114,5 +123,32 @@ class StatisticsApiControllerTest {
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.code").value("error.stats.notAuthor"));
         }
+    }
+
+    @Test
+    void theTeacherSeesHowOftenTheStudentLeftThePage() throws Exception {
+        Object[] a = finishedAttempt(2);
+        String teacher = (String) a[0];
+        // After the end leaving the page means nothing.
+        mvc.perform(post("/api/v1/attempts/" + a[2] + "/left").header("Authorization", (String) a[3]))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.leftPageCount").value(2));
+        mvc.perform(get("/api/v1/statistics/attempts/" + a[2]).header("Authorization", teacher))
+                .andExpect(jsonPath("$.leftPageCount").value(2));
+        mvc.perform(get("/api/v1/statistics").param("quizId", String.valueOf(a[1])).header("Authorization", teacher))
+                .andExpect(jsonPath("$.leaderboard[0].leftPageCount").value(2));
+        mvc.perform(get("/api/v1/statistics/quizzes/" + a[1] + "/attempts").header("Authorization", teacher))
+                .andExpect(jsonPath("$[0].leftPageCount").value(2));
+        mvc.perform(get("/api/v1/statistics/attempts/" + finishedAttempt()[2]).header("Authorization", teacher))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyTheStudentOfTheAttemptCanMarkIt() throws Exception {
+        Object[] a = finishedAttempt();
+        mvc.perform(post("/api/v1/attempts/" + a[2] + "/left")
+                        .header("Authorization", ApiTestSupport.registerBearer(mvc, "STUDENT")))
+                .andExpect(status().is4xxClientError());
+        mvc.perform(post("/api/v1/attempts/" + a[2] + "/left").header("Authorization", (String) a[0]))
+                .andExpect(status().isForbidden());
     }
 }

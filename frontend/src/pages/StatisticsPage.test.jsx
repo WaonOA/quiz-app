@@ -26,7 +26,10 @@ const stats = (over = {}) => ({
   completionRate: 80,
   distribution: [0, 1, 2, 3, 2],
   hardestQuestions: [{ questionId: 1, text: 'Hard one', type: 'MULTIPLE_CHOICE', answers: 8, correctPercent: 25 }],
-  leaderboard: [{ place: 1, studentId: 9, studentName: 'Dana', bestScore: 100, timeSpentSeconds: 61 }],
+  leaderboard: [
+    { place: 1, studentId: 9, studentName: 'Dana', bestScore: 100, timeSpentSeconds: 61, leftPageCount: 3 },
+    { place: 2, studentId: 8, studentName: 'Timur', bestScore: 90, timeSpentSeconds: 70, leftPageCount: 0 },
+  ],
   ...over,
 })
 
@@ -41,6 +44,8 @@ test('statistics show the numbers, five bars with range labels and the leaderboa
   const row = screen.getByText('Dana').closest('tr')
   expect(within(row).getByText('100%')).toBeInTheDocument()
   expect(within(row).getByText('1:01')).toBeInTheDocument()
+  expect(within(row).getByText('Times left the page: 3')).toBeInTheDocument()
+  expect(within(screen.getByText('Timur').closest('tr')).queryByText(/left the page/)).not.toBeInTheDocument()
 })
 
 test('picking a quiz puts it in the address and reloads', async () => {
@@ -97,13 +102,17 @@ test('the teacher opens the answers of one student from the list of attempts', a
   server.use(
     http.get('/api/v1/statistics', () => HttpResponse.json(stats({ leaderboard: [] }))),
     http.get('/api/v1/statistics/quizzes/4/attempts', () =>
-      HttpResponse.json([attempt(), attempt({ attemptId: 71, studentName: 'Timur', completed: false })]),
+      HttpResponse.json([
+        attempt({ leftPageCount: 2 }),
+        attempt({ attemptId: 71, studentName: 'Timur', completed: false, leftPageCount: 0 }),
+      ]),
     ),
     http.get('/api/v1/statistics/attempts/70', () =>
       HttpResponse.json({
         studentId: 9,
         studentName: 'Dana',
         finishedAt: '2026-12-01T10:16:01',
+        leftPageCount: 2,
         result: {
           attemptId: 70,
           quizId: 4,
@@ -131,10 +140,12 @@ test('the teacher opens the answers of one student from the list of attempts', a
   const unfinished = (await screen.findByText('Timur')).closest('tr')
   expect(within(unfinished).getByText('Not finished')).toBeInTheDocument()
   expect(within(unfinished).queryByRole('link')).not.toBeInTheDocument()
+  expect(within(screen.getByText('Dana').closest('tr')).getByText('Times left the page: 2')).toBeInTheDocument()
   await userEvent.click(within(screen.getByText('Dana').closest('tr')).getByRole('link', { name: 'View' }))
   expect(await screen.findByRole('heading', { name: 'Dana' })).toBeInTheDocument()
   expect(screen.getByText('A. 5')).toBeInTheDocument()
   expect(screen.getByText('B. 4')).toBeInTheDocument()
+  expect(screen.getByText('Times left the page: 2')).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Retry quiz' })).not.toBeInTheDocument()
 })
 

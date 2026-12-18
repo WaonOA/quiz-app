@@ -1,3 +1,4 @@
+import { LeftPageTag } from '../components/LeftPageTag'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
@@ -144,7 +145,9 @@ export function StatisticsPage() {
                           <td>
                             <span className={`place${r.place <= 3 ? ' top' : ''}`}>{r.place}</span>
                           </td>
-                          <td>{r.studentName}</td>
+                          <td>
+                            {r.studentName} <LeftPageTag count={r.leftPageCount} />
+                          </td>
                           <td className="num">
                             <strong>{r.bestScore}%</strong>
                           </td>
