@@ -19,7 +19,7 @@ Features:
 - repetition of mistakes: questions answered wrong come back after 1, 3, 7 and 14 days;
 - a real-time **Live** mode: together or at one's own pace, with streaks and boosters, also for guests
   without an account;
-- password reset by mail, sharing to Google Classroom, installing on a phone, a dark theme.
+- password reset by mail, installing on a phone, a dark theme.
 
 ## Running it
 
@@ -157,13 +157,10 @@ Reloading a page or losing the connection is fine: the client reconnects and ask
 current state. A student who joins mid-question plays from the next one. **End session** stops the game
 early (results so far are saved).
 
-## Installing on a phone and Google Classroom
+## Installing on a phone
 
 The production build is an installable web app: over HTTPS (or on localhost) the browser offers
 "Add to home screen". Without a connection the app opens and says so; quizzes always need the server.
-
-**Share to Google Classroom** on the quiz edit page opens Classroom's own share page with the link to the quiz.
-It needs no keys, but the site must be reachable from the internet. Class lists and grades are not synchronized.
 
 ## REST API
 
