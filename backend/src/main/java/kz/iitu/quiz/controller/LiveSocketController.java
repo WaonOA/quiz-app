@@ -78,6 +78,11 @@ public class LiveSocketController {
         live.boost(id, user(principal), request.boost());
     }
 
+    @MessageMapping("/live/{id}/left")
+    public void left(@DestinationVariable Long id, Principal principal) {
+        live.leftPage(id, user(principal));
+    }
+
     @MessageMapping("/live/{id}/sync")
     public void sync(@DestinationVariable Long id, Principal principal) {
         live.sync(id, user(principal));

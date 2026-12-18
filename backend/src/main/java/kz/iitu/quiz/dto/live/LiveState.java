@@ -24,5 +24,6 @@ public record LiveState(String role,
                         PersonalFinal personalFinal,
                         boolean selfPaced,
                         PaceMessage pace,
-                        BoostState boosts) {
+                        BoostState boosts,
+                        AwayMessage away) {
 }

@@ -22,12 +22,13 @@ public class WebSocketSecurityConfig {
         messages
                 .nullDestMatcher().authenticated()
                 .simpSubscribeDestMatchers("/user/queue/live/**").authenticated()
-                .simpSubscribeDestMatchers("/topic/live/*/progress", "/topic/live/*/pace").hasRole("TEACHER")
+                .simpSubscribeDestMatchers("/topic/live/*/progress", "/topic/live/*/pace", "/topic/live/*/away")
+                        .hasRole("TEACHER")
                 .simpSubscribeDestMatchers("/topic/live/**").authenticated()
                 .simpDestMatchers("/app/live/*/start", "/app/live/*/next", "/app/live/*/reveal",
                         "/app/live/*/finish", "/app/live/*/end").hasRole("TEACHER")
                 .simpDestMatchers("/app/live/*/join", "/app/live/*/answer", "/app/live/*/advance",
-                        "/app/live/*/boost").hasRole("STUDENT")
+                        "/app/live/*/boost", "/app/live/*/left").hasRole("STUDENT")
                 .simpDestMatchers("/app/live/*/sync").authenticated()
                 .anyMessage().denyAll();
         return messages.build();

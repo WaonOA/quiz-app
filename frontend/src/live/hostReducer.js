@@ -6,6 +6,7 @@ export const initialHost = {
   reveal: null,
   finished: null,
   pace: null,
+  away: [],
   busy: false,
 }
 
@@ -32,6 +33,8 @@ export function hostReducer(s, action) {
       return s.screen === 'FINISHED' ? s : { ...s, screen: 'PACE', pace: action.pace, busy: false }
     case 'finished':
       return { ...s, screen: 'FINISHED', finished: action.finished, busy: false }
+    case 'away':
+      return { ...s, away: action.away.entries }
     case 'busy':
       return { ...s, busy: true }
     case 'error':
@@ -46,6 +49,7 @@ export function hostReducer(s, action) {
         reveal: st.reveal,
         finished: st.finished,
         pace: st.pace ?? s.pace,
+        away: st.away?.entries ?? s.away,
         progress: st.progress ? { answered: st.progress.answered, total: st.progress.total } : s.progress,
       }
       return { ...base, screen: st.status }

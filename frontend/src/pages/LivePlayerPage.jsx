@@ -34,6 +34,30 @@ export function LivePlayerPage() {
   return <PlayerGame info={info.data} />
 }
 
+/**
+ * Tells the host each time the player leaves the game page (another tab or app) while a question or its answer is
+ * shown. A leave that could not be sent (no connection) goes out on the way back. Returns the count so far.
+ */
+function useLeftGamePage(inGame, send, id) {
+  const [count, setCount] = useState(0)
+  const sendRef = useRef(send)
+  sendRef.current = send
+  const pending = useRef(0)
+  useEffect(() => {
+    if (!inGame) return
+    function onChange() {
+      if (document.visibilityState === 'hidden') pending.current += 1
+      while (pending.current > 0 && sendRef.current(`/app/live/${id}/left`)) {
+        pending.current -= 1
+        setCount((n) => n + 1)
+      }
+    }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [inGame, id])
+  return count
+}
+
 function formatSeconds(ms) {
   const s = Math.ceil(ms / 1000)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -85,6 +109,8 @@ function PlayerGame({ info }) {
   )
 
   useTicking(left, s.screen === 'QUESTION' && s.question?.type !== 'SLIDE' && !s.answered)
+  const inGame = s.screen === 'QUESTION' || s.screen === 'REVEAL'
+  const leftCount = useLeftGamePage(inGame, send, id)
   const outcome = s.personal?.graded === false || s.personal?.eligible === false ? null : s.personal
   useEffect(() => {
     if (outcome) play(outcome.correct ? 'correct' : 'wrong')
@@ -173,6 +199,11 @@ function PlayerGame({ info }) {
           <ConnectionBadge status={status} />
         </div>
       </div>
+      {inGame && (
+        <p className={`small take-watch${leftCount ? ' warn' : ' muted'}`}>
+          {leftCount ? t('quiz.take.leftNotice', leftCount) : t('live.leaveWarning')}
+        </p>
+      )}
 
       {s.screen === 'LOBBY' && (
         <section className="live-screen center">

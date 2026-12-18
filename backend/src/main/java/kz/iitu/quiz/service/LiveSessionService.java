@@ -447,6 +447,32 @@ public class LiveSessionService {
         });
     }
 
+    /** A player left the game page; the host gets the list of those who did. Not counted in the lobby or after the game. */
+    public void leftPage(Long sessionId, AppUserDetails user) {
+        locked(sessionId, out -> {
+            LiveSession session = load(sessionId);
+            if (!session.isActive() || session.getStatus() == LiveStatus.LOBBY) {
+                return null;
+            }
+            LiveParticipant p = participantRepository.findBySessionIdAndStudentId(sessionId, user.getId()).orElse(null);
+            if (p == null) {
+                return null;
+            }
+            p.setLeftPageCount(p.getLeftPageCount() + 1);
+            out.broadcast(sessionId, "away", away(sessionId));
+            return null;
+        });
+    }
+
+    private AwayMessage away(Long sessionId) {
+        return new AwayMessage(participantRepository.findBySessionIdWithStudent(sessionId).stream()
+                .filter(p -> p.getLeftPageCount() > 0)
+                .sorted(Comparator.comparingInt(LiveParticipant::getLeftPageCount).reversed()
+                        .thenComparing(LiveParticipant::getNickname))
+                .map(p -> new AwayMessage.Entry(p.getId(), p.getNickname(), p.getLeftPageCount()))
+                .toList());
+    }
+
     /** Sends the caller a full snapshot of the session (page reload, reconnect). */
     public void sync(Long sessionId, AppUserDetails user) {
         locked(sessionId, out -> {
@@ -607,6 +633,7 @@ public class LiveSessionService {
         }
         Attempt attempt = new Attempt(session.getQuiz(), p.getStudent(), p.getJoinedAt());
         attempt.setLive(true);
+        attempt.setLeftPageCount(p.getLeftPageCount());
         int correct = 0;
         long spentMs = 0;
         for (int i = from; i <= to; i++) {
@@ -753,7 +780,7 @@ public class LiveSessionService {
         return new LiveState(host ? "HOST" : "PLAYER", status.name(), session.getId(), session.getQuiz().getTitle(),
                 session.getPin(), questions.size(), index, me != null, lobby(session.getId()), question, eligible,
                 answered, progress, reveal, personal, finished, personalFinal, session.isSelfPaced(), null,
-                me == null ? null : boosts(session, me, questions));
+                me == null ? null : boosts(session, me, questions), host ? away(session.getId()) : null);
     }
 
     /** A running self-paced game; {@code me} is null for the host. */
@@ -787,7 +814,7 @@ public class LiveSessionService {
         return new LiveState(me == null ? "HOST" : "PLAYER", status, id, session.getQuiz().getTitle(), session.getPin(),
                 total, index, me != null, lobby(id), question, me != null, me != null && me.isQuestionClosed(), null,
                 reveal, personal, null, personalFinal, true, me == null ? pace(session, total) : null,
-                me == null ? null : boosts(session, me, questions));
+                me == null ? null : boosts(session, me, questions), me == null ? away(id) : null);
     }
 
     private PaceMessage pace(LiveSession session, int total) {

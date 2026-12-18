@@ -1,6 +1,7 @@
 package kz.iitu.quiz.service;
 
 import kz.iitu.quiz.config.AppUserDetails;
+import kz.iitu.quiz.dto.live.AwayMessage;
 import kz.iitu.quiz.dto.live.RevealMessage;
 import kz.iitu.quiz.entity.*;
 import kz.iitu.quiz.exception.AccessDeniedException;
@@ -298,6 +299,37 @@ class LiveSessionServiceTest {
         ArgumentCaptor<Attempt> attempt = ArgumentCaptor.forClass(Attempt.class);
         verify(attemptRepository).save(attempt.capture());
         assertThat(attempt.getValue().getAnswers()).hasSize(1);
+    }
+
+    // ---------------------------------------------------------------- leaving the page
+
+    @Test
+    void leavingThePageDuringTheGameIsCountedShownToTheHostAndKeptInTheAttempt() {
+        service.leftPage(7L, student);
+        service.leftPage(7L, student);
+
+        assertThat(participant.getLeftPageCount()).isEqualTo(2);
+        ArgumentCaptor<Object> away = ArgumentCaptor.forClass(Object.class);
+        verify(messenger, org.mockito.Mockito.times(2)).broadcast(eq(7L), eq("away"), away.capture());
+        assertThat(away.getValue()).isEqualTo(new AwayMessage(List.of(new AwayMessage.Entry(50L, "Student One", 2))));
+
+        service.end(7L, 1L);
+        ArgumentCaptor<Attempt> attempt = ArgumentCaptor.forClass(Attempt.class);
+        verify(attemptRepository).save(attempt.capture());
+        assertThat(attempt.getValue().getLeftPageCount()).isEqualTo(2);
+    }
+
+    @Test
+    void leavingThePageIsNotCountedInTheLobbyAfterTheGameOrForTheHost() {
+        session.setStatus(LiveStatus.LOBBY);
+        service.leftPage(7L, student);
+        session.setStatus(LiveStatus.FINISHED);
+        service.leftPage(7L, student);
+        session.setStatus(LiveStatus.QUESTION);
+        service.leftPage(7L, teacher);
+
+        assertThat(participant.getLeftPageCount()).isZero();
+        verify(messenger, never()).broadcast(eq(7L), eq("away"), any());
     }
 
     // ---------------------------------------------------------------- roles

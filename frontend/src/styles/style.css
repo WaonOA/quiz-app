@@ -1375,3 +1375,9 @@ label.word-drop.word-drop { display: grid; justify-items: center; gap: 6px; padd
 /* Leaving the page during a quiz: a quiet note for the student, louder once it happened. */
 .take-watch { margin: 4px 0 0; }
 .take-watch.warn { color: var(--warn); font-weight: 600; }
+
+/* Live host: players who left the game page. */
+.live-away { margin-top: 24px; }
+.live-away h2 { font-size: 1rem; margin: 0 0 8px; }
+.live-away ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.live-away li { display: flex; align-items: center; gap: 6px; }

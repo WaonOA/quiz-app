@@ -63,6 +63,10 @@ public class LiveParticipant {
     @Column(nullable = false, columnDefinition = "integer default 0")
     private int streak;
 
+    /** How many times the player left the game page (another tab or app) during the game. */
+    @Column(name = "left_page_count", nullable = false, columnDefinition = "integer default 0")
+    private int leftPageCount;
+
     /** Index of the question each booster was used on; null = still available. */
     private Integer doubleIndex;
     private Integer fiftyIndex;

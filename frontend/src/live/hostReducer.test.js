@@ -78,3 +78,10 @@ test('a self-paced game shows the progress, also after a reload, until it is fin
   s = hostReducer(s, { type: 'finished', finished: { leaderboard: [] } })
   expect(hostReducer(s, { type: 'pace', pace }).screen).toBe('FINISHED')
 })
+
+test('the host keeps the list of players who left the page, also from a snapshot', () => {
+  const entries = [{ participantId: 7, nickname: 'Dana', count: 2 }]
+  expect(hostReducer(initialHost, { type: 'away', away: { entries } }).away).toEqual(entries)
+  const restored = hostReducer(initialHost, { type: 'state', state: { status: 'PACE', away: { entries } } })
+  expect(restored.away).toEqual(entries)
+})

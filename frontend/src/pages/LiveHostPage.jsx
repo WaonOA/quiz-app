@@ -49,6 +49,7 @@ function HostGame({ info }) {
       [topic('question')]: (question) => dispatch({ type: 'question', question }),
       [topic('progress')]: (progress) => dispatch({ type: 'progress', progress }),
       [topic('pace')]: (pace) => dispatch({ type: 'pace', pace }),
+      [topic('away')]: (away) => dispatch({ type: 'away', away }),
       [topic('reveal')]: (reveal) => dispatch({ type: 'reveal', reveal }),
       [topic('finished')]: (finished) => dispatch({ type: 'finished', finished }),
       '/user/queue/live/state': (state) => dispatch({ type: 'state', state }),
@@ -311,6 +312,19 @@ function HostGame({ info }) {
               {t('live.host.viewStats')}
             </Link>
           </div>
+        </section>
+      )}
+      {s.away.length > 0 && (
+        <section className="card live-away" aria-labelledby="live-away-title">
+          <h2 id="live-away-title">{t('live.away.title')}</h2>
+          <ul>
+            {s.away.map((e) => (
+              <li key={e.participantId}>
+                <span>{e.nickname}</span>
+                <span className="tag tag-hard">⚠ {e.count}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {toast.node}
