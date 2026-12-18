@@ -28,6 +28,7 @@ const StatisticsPage = lazy(() => import('../pages/StatisticsPage').then((m) => 
 const StudentReportPage = lazy(() =>
   import('../pages/StudentReportPage').then((m) => ({ default: m.StudentReportPage })),
 )
+const QuizPrintPage = lazy(() => import('../pages/QuizPrintPage').then((m) => ({ default: m.QuizPrintPage })))
 const CardSetEditPage = lazy(() => import('../pages/CardSetEditPage').then((m) => ({ default: m.CardSetEditPage })))
 
 const pages = [
@@ -62,6 +63,7 @@ const pages = [
             children: [
               { path: 'quizzes/new', element: <QuizBuilderPage /> },
               { path: 'quizzes/:id/edit', element: <QuizBuilderPage /> },
+              { path: 'quizzes/:id/print', element: <QuizPrintPage /> },
               { path: 'classes/:id', element: <ClassPage /> },
               { path: 'statistics', element: <StatisticsPage /> },
               { path: 'statistics/attempts/:id', element: <StudentReportPage /> },

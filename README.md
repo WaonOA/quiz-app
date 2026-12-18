@@ -193,6 +193,8 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   `POST /api/v1/classes/{id}/assignments` with `quizId`, `opensAt`, `dueAt`. An assigned private quiz
   opens for the class without its code.
 - **Question bank:** `GET /api/v1/questions?q=&own=` finds questions of one's own and public quizzes.
+- **Printing (teacher):** `/quizzes/{id}/print` on the site lays the quiz out for paper with an answer key on its own
+  page; it prints or saves as PDF, and the browser itself writes a .docx (text only) from the same lines.
 - **Popular quizzes:** `GET /api/v1/quizzes/popular?limit=10` gives the published public quizzes that were finished
   most often, each with the number of finished attempts (`plays`).
 - **Flashcards:** `GET /api/v1/quizzes/{id}/cards`, only when the author allowed them, because they show the answers.

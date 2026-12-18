@@ -191,6 +191,9 @@ function MyQuizzes() {
                     <Link className="btn btn-secondary btn-sm" to={`/statistics?quizId=${quiz.id}`}>
                       {t('nav.statistics')}
                     </Link>
+                    <Link className="btn btn-secondary btn-sm" to={`/quizzes/${quiz.id}/print`}>
+                      {t('print.button')}
+                    </Link>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"

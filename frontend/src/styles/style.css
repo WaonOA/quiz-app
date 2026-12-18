@@ -1340,3 +1340,34 @@ label.word-drop.word-drop { display: grid; justify-items: center; gap: 6px; padd
     .quiz-row > * { flex-basis: 85%; min-width: 0; }
     .row-arrow { display: none; }
 }
+
+/* A quiz as a paper test: white paper on the screen, only the sheet when printed. */
+.print-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0 8px; }
+.print-sheet {
+    background: #fff;
+    color: #111;
+    padding: 48px 56px;
+    margin: 16px 0 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: Arial, sans-serif;
+    font-size: 12pt;
+    line-height: 1.4;
+}
+.print-sheet p { margin: 0; overflow-wrap: anywhere; }
+.print-title { font-size: 16pt; font-weight: 700; text-align: center; margin-bottom: 8px !important; }
+.print-subtitle { font-style: italic; text-align: center; margin-bottom: 10px !important; }
+.print-plain { margin-bottom: 6px !important; }
+.print-question { font-weight: 700; margin-top: 14px !important; margin-bottom: 4px !important; break-after: avoid; }
+.print-option { padding-left: 24px; margin-bottom: 2px !important; break-inside: avoid; }
+.print-image { display: block; max-width: 60%; max-height: 220px; margin: 6px 0 6px 24px; }
+.print-break { margin-top: 32px !important; padding-top: 24px; border-top: 2px dashed #bbb; }
+@media (max-width: 700px) { .print-sheet { padding: 24px 18px; } }
+@media print {
+    .navbar, .no-print, .skip-link { display: none !important; }
+    html, body, main { background: #fff !important; color: #111 !important; }
+    main.container { max-width: none; padding: 0; }
+    .print-sheet { border: 0; padding: 0; margin: 0; border-radius: 0; }
+    .print-break { break-before: page; border-top: 0; margin-top: 0 !important; padding-top: 0; }
+    @page { margin: 2cm; }
+}
