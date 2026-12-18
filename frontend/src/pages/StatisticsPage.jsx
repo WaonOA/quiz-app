@@ -1,5 +1,6 @@
 import { LeftPageTag } from '../components/LeftPageTag'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../api/client'
 import { BarChart } from '../components/BarChart'
@@ -7,7 +8,7 @@ import { PeriodSelect, toPeriod } from '../components/PeriodSelect'
 import { QuestionAnalysis } from '../components/QuestionAnalysis'
 import { StudentAttempts } from '../components/StudentAttempts'
 import { useI18n } from '../i18n/I18nProvider'
-import { downloadCsv } from '../utils/csv'
+import { downloadStatisticsXlsx } from '../utils/statisticsXlsx'
 import { clock } from '../utils/duration'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { QueryStatus } from '../components/QueryStatus'
@@ -36,16 +37,15 @@ export function StatisticsPage() {
   const stats = query.data
   const selectedTitle = stats?.quizzes?.find((qz) => qz.id === stats.selectedQuizId)?.title
 
-  function exportCsv() {
-    downloadCsv(`statistics-${selectedTitle ?? stats.selectedQuizId}.csv`, [
-      [t('stats.leaderboard')],
-      ['#', t('stats.col.student'), t('attempts.best'), t('attempts.col.time')],
-      ...stats.leaderboard.map((r) => [r.place, r.studentName, r.bestScore, clock(r.timeSpentSeconds)]),
-      [],
-      [t('stats.hardest')],
-      [t('stats.col.question'), t('stats.col.answers'), t('stats.col.correct')],
-      ...stats.hardestQuestions.map((h) => [h.text, h.answers, h.correctPercent]),
-    ])
+  const [exporting, setExporting] = useState(false)
+  async function exportXlsx() {
+    setExporting(true)
+    try {
+      const attempts = await api(`/statistics/quizzes/${stats.selectedQuizId}/attempts?period=${period}`)
+      downloadStatisticsXlsx({ t, stats, title: selectedTitle ?? String(stats.selectedQuizId), period, attempts })
+    } finally {
+      setExporting(false)
+    }
   }
   return (
     <main className="container">
@@ -75,8 +75,8 @@ export function StatisticsPage() {
               <label htmlFor="period">{t('stats.period')}</label>
               <PeriodSelect id="period" value={period} onChange={(p) => apply({ period: p })} />
             </div>
-            <button type="button" className="btn btn-secondary" onClick={exportCsv}>
-              {t('stats.export')}
+            <button type="button" className="btn btn-secondary" onClick={() => void exportXlsx()} disabled={exporting}>
+              {t('stats.excel')}
             </button>
           </div>
         )}

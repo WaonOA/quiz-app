@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { unzipText } from '../test/unzip'
 import { server } from '../test/server'
 import { renderApp, signIn, teacher } from '../test/renderApp'
 
@@ -69,19 +70,47 @@ test('a teacher without quizzes is asked to create one', async () => {
   expect(await screen.findByText('Create and publish a quiz to start collecting statistics.')).toBeInTheDocument()
 })
 
-test('Export CSV downloads the leaderboard and the hardest questions', async () => {
+test('Download Excel saves a workbook with the summary, the leaderboard, hard questions and every attempt', async () => {
   let blob = null
+  let name = null
   URL.createObjectURL = (b) => {
     blob = b
-    return 'blob:csv'
+    return 'blob:xlsx'
   }
   URL.revokeObjectURL = () => {}
-  server.use(http.get('/api/v1/statistics', () => HttpResponse.json(stats())))
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+    name = this.download
+  })
+  server.use(
+    http.get('/api/v1/statistics', () => HttpResponse.json(stats())),
+    http.get('/api/v1/statistics/quizzes/4/attempts', () =>
+      HttpResponse.json([
+        attempt({ leftPageCount: 2 }),
+        attempt({ attemptId: 71, studentName: 'Timur', completed: false }),
+      ]),
+    ),
+  )
   renderApp('/statistics')
-  await userEvent.click(await screen.findByRole('button', { name: 'Export CSV' }))
-  const text = await blob.text()
-  expect(text).toContain('Dana,100,1:01')
-  expect(text).toContain('Hard one,8,25')
+  await userEvent.click(await screen.findByRole('button', { name: 'Download Excel' }))
+  await waitFor(() => expect(blob).not.toBeNull())
+  click.mockRestore()
+  expect(name).toBe('Statistics - Algebra.xlsx')
+  const files = await unzipText(blob)
+  const book = files['xl/workbook.xml']
+  for (const sheet of ['Summary', 'Leaderboard', 'Hardest questions', 'All attempts'])
+    expect(book).toContain(`name="${sheet}"`)
+  const [summary, board, hardest, attempts] = [1, 2, 3, 4].map((n) => files[`xl/worksheets/sheet${n}.xml`])
+  expect(summary).toContain('Algebra')
+  expect(summary).toContain('All time')
+  expect(summary).toContain('<v>72</v>')
+  expect(board).toContain('Dana')
+  expect(board).toContain('<v>100</v>')
+  expect(board).toContain('<v>3</v>')
+  expect(hardest).toContain('Hard one')
+  expect(hardest).toContain('<v>25</v>')
+  expect(attempts).toContain('Timur')
+  expect(attempts).toContain('Not finished')
+  expect(attempts).toContain('<v>2</v>')
 })
 
 const attempt = (over = {}) => ({

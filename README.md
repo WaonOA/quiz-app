@@ -199,6 +199,9 @@ Everything the clients do goes through the JSON API under `/api/v1`.
   the attempt saved after the game.
 - **Search:** `GET /api/v1/search?q=` (two letters or more) finds quizzes, card sets and classes by name; each user
   gets only what they may open: their own quizzes and sets, the public ones, and their classes. The site shows it at `/search`.
+- **Statistics in Excel:** "Download Excel" on the statistics page builds an .xlsx in the browser with four sheets
+  (summary, leaderboard, hardest questions, every attempt): real numbers, percentages, m:ss times and dates, a frozen
+  header row with filters.
 - **Printing (teacher):** `/quizzes/{id}/print` on the site lays the quiz out for paper with an answer key on its own
   page; it prints or saves as PDF, and the browser itself writes a .docx (text only) from the same lines.
 - **Popular quizzes:** `GET /api/v1/quizzes/popular?limit=10` gives the published public quizzes that were finished
