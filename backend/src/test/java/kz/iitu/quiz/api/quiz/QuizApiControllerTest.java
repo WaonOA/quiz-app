@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.util.List;
 
@@ -352,6 +353,47 @@ class QuizApiControllerTest {
                 .andExpect(jsonPath("$.items[0].title").value(marker + " 0"));
         mvc.perform(get("/api/v1/quizzes").param("size", "500").header("Authorization", student))
                 .andExpect(jsonPath("$.size").value(50));
+    }
+
+    @Test
+    void popularQuizzesAreThePublicOnesTakenMostOften() throws Exception {
+        String token = ApiTestSupport.registerBearer(mvc, "TEACHER");
+        int category = categoryId(token);
+        int twice = publish(token, quizJson(category, 1));
+        int once = publish(token, quizJson(category, 1));
+        int never = publish(token, quizJson(category, 1));
+        int hidden = publish(token, quizJson(category, 1).replace("\"publicQuiz\":true", "\"publicQuiz\":false"));
+        for (int quiz : List.of(twice, twice, once, hidden, hidden, hidden)) {
+            finish(ApiTestSupport.registerBearer(mvc, "STUDENT"), quiz);
+        }
+        start(never); // started only: an attempt that was not finished does not count
+        String student = ApiTestSupport.bearer(mvc, "student1@quiz.kz");
+        String body = mvc.perform(get("/api/v1/quizzes/popular").param("limit", "50").header("Authorization", student))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        List<Integer> ids = JsonPath.read(body, "$[*].quiz.id");
+        List<Integer> mine = ids.stream().filter(id -> List.of(twice, once, never, hidden).contains(id)).toList();
+        assertThat(mine).containsExactly(twice, once);
+        assertThat(JsonPath.<List<Integer>>read(body, "$[?(@.quiz.id == " + twice + ")].plays")).containsExactly(2);
+        mvc.perform(get("/api/v1/quizzes/popular").param("limit", "1").header("Authorization", student))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    private void start(int quizId) throws Exception {
+        mvc.perform(MockMvcRequestBuilders.get("/api/v1/quizzes/" + quizId + "/take")
+                .header("Authorization", ApiTestSupport.registerBearer(mvc, "STUDENT"))).andExpect(status().isOk());
+    }
+
+    /** Answers the only question of the quiz, which finishes the attempt. */
+    private void finish(String student, int quizId) throws Exception {
+        String code = quizRepository.findById((long) quizId).orElseThrow().getJoinCode();
+        String take = mvc.perform(MockMvcRequestBuilders.get("/api/v1/quizzes/" + quizId + "/take").param("code", code)
+                .header("Authorization", student)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        mvc.perform(post("/api/v1/quizzes/" + quizId + "/take").header("Authorization", student)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"attemptId\":" + JsonPath.read(take, "$.question.attemptId") + ",\"questionId\":"
+                                + JsonPath.read(take, "$.question.questionId") + ",\"optionIds\":["
+                                + JsonPath.read(take, "$.question.options[0].id") + "]}"))
+                .andExpect(status().is2xxSuccessful());
     }
 
     @Test

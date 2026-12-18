@@ -20,9 +20,10 @@ const card = (over) => ({
   ...over,
 })
 
-function catalog(cards = [card({})]) {
+function catalog(cards = [card({})], popular = []) {
   let lastCategory = null
   server.use(
+    http.get('/api/v1/quizzes/popular', () => HttpResponse.json(popular)),
     http.get('/api/v1/categories', () => HttpResponse.json([{ id: 3, code: 'math', name: 'Math' }])),
     http.get('/api/v1/quizzes', ({ request }) => {
       // Behaves like the server: search on title/description, then pages of `size`.
@@ -44,15 +45,20 @@ function catalog(cards = [card({})]) {
   return () => lastCategory
 }
 
+/** The catalog section: the newest quizzes are also shown in their own row above it. */
+const inCatalog = async () => within((await screen.findByRole('heading', { name: 'Quiz catalog' })).closest('section'))
+const inSection = async (name) => within((await screen.findByRole('heading', { name })).closest('section'))
+
 test('a student sees the catalog and no Create quiz button', async () => {
   signIn(student)
   catalog()
   renderApp('/dashboard')
-  expect(await screen.findByText('Algebra basics')).toBeInTheDocument()
-  expect(screen.getByText('5 questions')).toBeInTheDocument()
-  expect(screen.getByText('3 min')).toBeInTheDocument()
+  const shown = await inCatalog()
+  expect(await shown.findByText('Algebra basics')).toBeInTheDocument()
+  expect(shown.getByText('5 questions')).toBeInTheDocument()
+  expect(shown.getByText('3 min')).toBeInTheDocument()
   expect(screen.queryByText(/Create quiz/)).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/quizzes/1/take')
+  expect(shown.getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/quizzes/1/take')
 })
 
 test('picking a category filters the catalog', async () => {
@@ -69,13 +75,14 @@ test('the search box asks the server for matching quizzes', async () => {
   signIn(student)
   catalog([card({}), card({ id: 2, title: 'Java fundamentals', description: 'OOP' })])
   renderApp('/dashboard')
-  expect(await screen.findByText('Java fundamentals')).toBeInTheDocument()
-  expect(screen.getByText('2 quizzes available')).toBeInTheDocument()
-  await userEvent.type(screen.getByRole('searchbox', { name: 'Search quizzes' }), 'java')
+  const shown = await inCatalog()
+  expect(await shown.findByText('Java fundamentals')).toBeInTheDocument()
+  expect(shown.getByText('2 quizzes available')).toBeInTheDocument()
+  await userEvent.type(shown.getByRole('searchbox', { name: 'Search quizzes' }), 'java')
   // The search runs on the server once typing pauses.
-  await waitFor(() => expect(screen.queryByText('Algebra basics')).not.toBeInTheDocument())
-  expect(screen.getByText('Java fundamentals')).toBeInTheDocument()
-  expect(screen.getByText('1 quizzes available')).toBeInTheDocument()
+  await waitFor(() => expect(shown.queryByText('Algebra basics')).not.toBeInTheDocument())
+  expect(shown.getByText('Java fundamentals')).toBeInTheDocument()
+  expect(shown.getByText('1 quizzes available')).toBeInTheDocument()
 })
 
 test('a wrong join code shows the translated error', async () => {
@@ -191,12 +198,38 @@ test('the catalog comes in pages with Next and Previous', async () => {
   signIn(student)
   catalog(Array.from({ length: 13 }, (_, i) => card({ id: i + 1, title: `Quiz ${i + 1}` })))
   renderApp('/dashboard')
-  expect(await screen.findByText('Quiz 1')).toBeInTheDocument()
-  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
-  expect(screen.queryByText('Quiz 13')).not.toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
-  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
-  expect(await screen.findByText('Quiz 13')).toBeInTheDocument()
-  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
+  const shown = await inCatalog()
+  expect(await shown.findByText('Quiz 1')).toBeInTheDocument()
+  expect(shown.getByText('Page 1 of 2')).toBeInTheDocument()
+  expect(shown.queryByText('Quiz 13')).not.toBeInTheDocument()
+  expect(shown.getByRole('button', { name: 'Previous' })).toBeDisabled()
+  await userEvent.click(shown.getByRole('button', { name: 'Next' }))
+  expect(await shown.findByText('Quiz 13')).toBeInTheDocument()
+  expect(shown.getByText('Page 2 of 2')).toBeInTheDocument()
+  expect(shown.getByRole('button', { name: 'Next' })).toBeDisabled()
+})
+
+test('the newest and the most popular quizzes have rows of their own', async () => {
+  signIn(student)
+  const java = card({ id: 2, title: 'Java fundamentals' })
+  catalog([java, card({})], [{ quiz: java, plays: 3 }])
+  renderApp('/dashboard')
+  const latest = await inSection('New quizzes')
+  expect(await latest.findByText('Java fundamentals')).toBeInTheDocument()
+  expect(latest.getByText('Algebra basics')).toBeInTheDocument()
+  const popular = await inSection('Popular quizzes')
+  expect(await popular.findByText('Taken 3 times')).toBeInTheDocument()
+  expect(popular.queryByText('Algebra basics')).not.toBeInTheDocument()
+  expect(popular.getByRole('link', { name: 'Start' })).toHaveAttribute('href', '/quizzes/2/take')
+})
+
+test('rows with nothing in them are not shown', async () => {
+  signIn(teacher)
+  catalog([])
+  server.use(http.get('/api/v1/quizzes/mine', () => HttpResponse.json([card({ title: 'Mine' })])))
+  renderApp('/dashboard')
+  expect(await screen.findByText('Mine')).toBeInTheDocument()
+  expect(await screen.findByText('No quizzes here yet')).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'New quizzes' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Popular quizzes' })).not.toBeInTheDocument()
 })

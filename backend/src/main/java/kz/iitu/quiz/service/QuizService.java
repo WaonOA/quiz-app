@@ -3,6 +3,7 @@ package kz.iitu.quiz.service;
 import kz.iitu.quiz.dto.BankQuestionDto;
 import kz.iitu.quiz.dto.AnswerOptionForm;
 import kz.iitu.quiz.dto.CatalogPage;
+import kz.iitu.quiz.dto.PopularQuizDto;
 import kz.iitu.quiz.dto.QuestionForm;
 import kz.iitu.quiz.dto.QuizCardDto;
 import kz.iitu.quiz.dto.QuizForm;
@@ -63,6 +64,18 @@ public class QuizService {
                 PageRequest.of(Math.max(page, 0), pageSize));
         return new CatalogPage(toCards(result.getContent()), result.getNumber(), pageSize,
                 result.getTotalElements(), result.getTotalPages());
+    }
+
+    /** Published public quizzes that were finished most often; quizzes nobody has finished are left out. */
+    public List<PopularQuizDto> popular(int limit) {
+        List<Object[]> rows = attemptRepository.countFinishedByPublicQuiz(QuizStatus.PUBLISHED,
+                PageRequest.of(0, Math.min(Math.max(limit, 1), CATALOG_MAX_PAGE_SIZE)));
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, QuizCardDto> cards = toCards(quizRepository.findAllById(rows.stream().map(r -> (Long) r[0]).toList()))
+                .stream().collect(Collectors.toMap(QuizCardDto::id, Function.identity()));
+        return rows.stream().map(r -> new PopularQuizDto(cards.get((Long) r[0]), ((Number) r[1]).longValue())).toList();
     }
 
     /** A lower-case LIKE pattern for a catalog search, or "" when nothing is searched. */

@@ -2,6 +2,8 @@ package kz.iitu.quiz.repository;
 
 import java.util.Collection;
 import kz.iitu.quiz.entity.Attempt;
+import kz.iitu.quiz.entity.QuizStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +20,15 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
     boolean existsByQuizIdAndStudentId(Long quizId, Long studentId);
 
     boolean existsByQuizId(Long quizId);
+
+    /** Rows [quizId, finished attempts] of public quizzes with the given status, the most finished first. */
+    @Query("""
+            select a.quiz.id, count(a) from Attempt a
+            where a.completed = true and a.quiz.status = :status and a.quiz.publicQuiz = true
+            group by a.quiz.id
+            order by count(a) desc, a.quiz.id desc
+            """)
+    List<Object[]> countFinishedByPublicQuiz(@Param("status") QuizStatus status, Pageable pageable);
 
     long countByQuizIdAndStudentIdAndLiveFalse(Long quizId, Long studentId);
 

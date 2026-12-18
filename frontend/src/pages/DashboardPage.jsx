@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { CodeInput } from '../components/CodeInput'
 import { Pager } from '../components/Pager'
 import { QuizCard } from '../components/QuizCard'
+import { QuizRow } from '../components/QuizRow'
 import { useDebounced } from '../hooks/useDebounced'
 import { useI18n } from '../i18n/I18nProvider'
 import { categoryLabel } from '../utils/category'
@@ -46,6 +47,8 @@ export function DashboardPage() {
 
       {!isTeacher && <ReviewReminder />}
       {isTeacher ? <MyQuizzes /> : <JoinBoxes />}
+      <LatestQuizzes isStudent={!isTeacher} />
+      <PopularQuizzes isStudent={!isTeacher} />
       <Catalog isStudent={!isTeacher} />
     </main>
   )
@@ -165,7 +168,7 @@ function MyQuizzes() {
         </div>
       )}
       {mine.data && mine.data.length > 0 && (
-        <div className="quiz-grid">
+        <QuizRow count={mine.data.length}>
           {mine.data.map((quiz) => (
             <QuizCard
               key={quiz.id}
@@ -221,9 +224,83 @@ function MyQuizzes() {
               }
             />
           ))}
-        </div>
+        </QuizRow>
       )}
     </section>
+  )
+}
+
+const ROW_SIZE = 10
+
+/** A quiz of someone's catalog: its author and, for a student, the way to start it. */
+function CatalogFooter({ quiz, isStudent }) {
+  const { t } = useI18n()
+  return (
+    <>
+      <span className="muted small">{t('dashboard.catalog.by', quiz.authorName)}</span>
+      {isStudent && (
+        <div className="row">
+          {quiz.flashcards && (
+            <Link className="btn btn-secondary btn-sm" to={`/quizzes/${quiz.id}/cards`}>
+              {t('cards.title')}
+            </Link>
+          )}
+          <Link className="btn btn-primary btn-sm" to={`/quizzes/${quiz.id}/take`}>
+            {t('dashboard.catalog.start')}
+          </Link>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** A titled row of catalog quizzes; nothing at all while it is loading or empty. */
+function CatalogRow({ title, items, isStudent, meta }) {
+  if (!items?.length) return null
+  return (
+    <section className="section">
+      <div className="section-title">
+        <h2>{title}</h2>
+      </div>
+      <QuizRow count={items.length}>
+        {items.map((item) => {
+          const quiz = item.quiz ?? item
+          return (
+            <QuizCard
+              key={quiz.id}
+              quiz={quiz}
+              meta={meta?.(item)}
+              footer={<CatalogFooter quiz={quiz} isStudent={isStudent} />}
+            />
+          )
+        })}
+      </QuizRow>
+    </section>
+  )
+}
+
+function LatestQuizzes({ isStudent }) {
+  const { t } = useI18n()
+  const { data } = useQuery({
+    queryKey: ['quizzes', 'latest'],
+    queryFn: () => api(`/quizzes?page=0&size=${ROW_SIZE}`),
+  })
+  return <CatalogRow title={t('dashboard.latest')} items={data?.items} isStudent={isStudent} />
+}
+
+function PopularQuizzes({ isStudent }) {
+  const { t, tp } = useI18n()
+  const { data } = useQuery({
+    queryKey: ['quizzes', 'popular'],
+    queryFn: () => api(`/quizzes/popular?limit=${ROW_SIZE}`),
+  })
+  return (
+    <CatalogRow
+      title={t('dashboard.popular')}
+      items={data}
+      isStudent={isStudent}
+      meta={(item) => <span>{tp('plural.plays', item.plays)}</span>}
+    />
   )
 }
 
@@ -296,27 +373,7 @@ function Catalog({ isStudent }) {
       {shown && shown.length > 0 && (
         <div className="quiz-grid">
           {shown.map((quiz) => (
-            <QuizCard
-              key={quiz.id}
-              quiz={quiz}
-              footer={
-                <>
-                  <span className="muted small">{t('dashboard.catalog.by', quiz.authorName)}</span>
-                  {isStudent && (
-                    <div className="row">
-                      {quiz.flashcards && (
-                        <Link className="btn btn-secondary btn-sm" to={`/quizzes/${quiz.id}/cards`}>
-                          {t('cards.title')}
-                        </Link>
-                      )}
-                      <Link className="btn btn-primary btn-sm" to={`/quizzes/${quiz.id}/take`}>
-                        {t('dashboard.catalog.start')}
-                      </Link>
-                    </div>
-                  )}
-                </>
-              }
-            />
+            <QuizCard key={quiz.id} quiz={quiz} footer={<CatalogFooter quiz={quiz} isStudent={isStudent} />} />
           ))}
         </div>
       )}
