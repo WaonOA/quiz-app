@@ -47,7 +47,7 @@ export function CardSetsPage() {
   )
 }
 
-function SetCard({ set: s, progress }) {
+export function SetCard({ set: s, progress }) {
   const { t, tp } = useI18n()
   const about = s.mine ? t(s.shared ? 'sets.public' : 'sets.private') : t('sets.by', s.ownerName)
   return (

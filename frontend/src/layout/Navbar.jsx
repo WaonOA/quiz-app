@@ -52,6 +52,9 @@ export function Navbar() {
                 {t('nav.statistics')}
               </NavLink>
             )}
+            <NavLink className={tabClass} to="/search">
+              {t('nav.search')}
+            </NavLink>
           </nav>
         )}
 

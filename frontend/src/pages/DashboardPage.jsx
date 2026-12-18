@@ -236,7 +236,7 @@ function MyQuizzes() {
 const ROW_SIZE = 10
 
 /** A quiz of someone's catalog: its author and, for a student, the way to start it. */
-function CatalogFooter({ quiz, isStudent }) {
+export function CatalogFooter({ quiz, isStudent }) {
   const { t } = useI18n()
   return (
     <>

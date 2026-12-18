@@ -6,6 +6,7 @@ import { CardSetPage } from '../pages/CardSetPage'
 import { CardSetsPage } from '../pages/CardSetsPage'
 import { ClassesPage } from '../pages/ClassesPage'
 import { DashboardPage } from '../pages/DashboardPage'
+import { SearchPage } from '../pages/SearchPage'
 import { FlashcardsPage } from '../pages/FlashcardsPage'
 import { GuestJoinPage } from '../pages/GuestJoinPage'
 import { LearnPage } from '../pages/LearnPage'
@@ -50,6 +51,7 @@ const pages = [
         element: <RequireAuth />,
         children: [
           { path: 'dashboard', element: <DashboardPage /> },
+          { path: 'search', element: <SearchPage /> },
           { path: 'profile', element: <ProfilePage /> },
           { path: 'classes', element: <ClassesPage /> },
           { path: 'quizzes/:id/cards', element: <FlashcardsPage /> },
